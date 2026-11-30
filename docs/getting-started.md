@@ -1,6 +1,6 @@
 # Create a service
 
-Requires Go 1.26.0 or newer.
+Requires Go 1.26.0 or newer and access to a PostgreSQL database.
 
 ## Install the project generator
 
@@ -29,7 +29,10 @@ The generator creates a new `myapp` directory. It must be absent or empty.
 
 ## Start the service
 
+Set `MYAPP_DB_URL` to your PostgreSQL connection URL.
+
 ```sh
+export MYAPP_DB_URL='postgresql:///myapp'
 APPLICATION_ENVIRONMENT=develop go run ./cmd/myapp serve
 ```
 

@@ -1,38 +1,88 @@
 package user
 
 import (
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
+	"strings"
 	"testing"
+	"time"
 
-	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/go-chi/chi/v5"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 
 	"github.com/TTWShell/zodiac-core/pagination"
 	"github.com/TTWShell/zodiac-core/response"
-	humatransport "github.com/TTWShell/zodiac-core/transport/huma"
 )
 
-func TestListUsersPagination(t *testing.T) {
-	api := humatest.Wrap(t, humachi.New(chi.NewRouter(), humatransport.DefaultConfig("Test", "1.0")))
-	Register(api, NewService(slog.Default()))
-
-	w := api.Get("/users?page=2&size=1")
-	if w.Code != http.StatusOK {
-		t.Fatalf("second page: HTTP %d: %s", w.Code, w.Body)
+func TestListUsersRejectsOversizedPage(t *testing.T) {
+	_, api := humatest.New(t)
+	Register(api, nil) // Validation must run before the service is called.
+	if w := api.Get("/users?size=101"); w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid size: HTTP %d: %s", w.Code, w.Body)
 	}
-	var body response.Response[pagination.Page[User]]
-	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+}
+
+func TestUserRoutes(t *testing.T) {
+	dsn := strings.TrimSpace(os.Getenv("{{envPrefix .Name}}_TEST_DB_URL"))
+	if dsn == "" {
+		t.Skip("set {{envPrefix .Name}}_TEST_DB_URL to run the PostgreSQL test")
+	}
+	db, err := gorm.Open(postgres.Open(dsn))
+	if err != nil {
 		t.Fatal(err)
 	}
-	page := body.Data
-	if page.Page != 2 || page.Size != 1 || page.Total != 2 || len(page.Items) != 1 || page.Items[0] != (User{ID: 2, Name: "Lin"}) {
-		t.Fatalf("unexpected second page: %+v", page)
+	pool, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	tx := db.WithContext(t.Context()).Begin(&sql.TxOptions{Isolation: sql.LevelRepeatableRead})
+	if tx.Error != nil {
+		t.Fatal(tx.Error)
+	}
+	defer tx.Rollback()
+
+	users := []User{
+		{Name: "Ada"},
+		{Name: "Lin"},
+	}
+	users[1].CreatedAt = time.Date(2025, 1, 3, 0, 0, 0, 0, time.UTC)
+	users[1].UpdatedAt = users[1].CreatedAt.Add(24 * time.Hour)
+	if err := tx.Create(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	want := users[1]
+	var rank int64
+	if err := tx.Model(&User{}).Where("id <= ?", want.ID).Count(&rank).Error; err != nil {
+		t.Fatal(err)
 	}
 
-	if w := api.Get("/users?size=101"); w.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("oversized page: HTTP %d: %s", w.Code, w.Body)
+	_, api := humatest.New(t)
+	Register(api, NewService(tx, slog.Default()))
+	get := func(path string, body any) {
+		t.Helper()
+		w := api.Get(path)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: HTTP %d: %s", path, w.Code, w.Body)
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var detail response.Response[User]
+	get(fmt.Sprintf("/users/%d", want.ID), &detail)
+	if detail.Code != 0 || detail.Message != "Success" || detail.Data != want {
+		t.Fatalf("unexpected user: %+v", detail)
+	}
+	var list response.Response[pagination.Page[User]]
+	get(fmt.Sprintf("/users?page=%d&size=1", rank), &list)
+	page := list.Data
+	if list.Code != 0 || int64(page.Page) != rank || page.Size != 1 || page.Total < rank || len(page.Items) != 1 || page.Items[0] != detail.Data {
+		t.Fatalf("unexpected page: %+v", list)
 	}
 }

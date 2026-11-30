@@ -13,7 +13,7 @@ import (
 )
 
 type GetInput struct {
-	ID int `path:"id" minimum:"1"`
+	ID int64 `path:"id" minimum:"1"`
 }
 
 func Register(api huma.API, service *Service) {
@@ -23,7 +23,7 @@ func Register(api huma.API, service *Service) {
 		Path:        "/users",
 		Summary:     "List users",
 	}, func(ctx context.Context, input *pagination.Params) (pagination.Page[User], error) {
-		return service.List(ctx, *input), nil
+		return service.List(ctx, *input)
 	})
 	humatransport.Register(api, huma.Operation{
 		OperationID: "get-user",

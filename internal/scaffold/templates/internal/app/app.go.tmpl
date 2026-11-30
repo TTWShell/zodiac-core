@@ -11,6 +11,7 @@ import (
 	"go.uber.org/fx/fxevent"
 
 	"{{.Module}}/internal/config"
+	"{{.Module}}/internal/database"
 	"{{.Module}}/internal/health"
 	"{{.Module}}/internal/httpserver"
 	"{{.Module}}/internal/user"
@@ -26,6 +27,7 @@ func Run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 			events.UseLogLevel(slog.LevelDebug)
 			return events
 		}),
+		database.Module,
 		httpserver.Module,
 		health.Module,
 		user.Module,

@@ -45,7 +45,8 @@ Run `go mod tidy` inside the generated project to download its dependencies.
 
 ## Run the generated application's commands
 
-From the application's directory:
+Run the service from the application's directory with `MYAPP_DB_URL` set to
+your PostgreSQL connection URL.
 
 ```sh
 APPLICATION_ENVIRONMENT=develop go run ./cmd/myapp serve --config-dir ./config

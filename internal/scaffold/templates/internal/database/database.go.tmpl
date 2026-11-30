@@ -1,0 +1,53 @@
+// Package database manages the application's PostgreSQL connection pool.
+package database
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"go.uber.org/fx"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
+
+	"{{.Module}}/internal/config"
+)
+
+var Module = fx.Module("database", fx.Provide(open), fx.Invoke(registerLifecycle))
+
+func open(cfg *config.Config, logger *slog.Logger) (*gorm.DB, error) {
+	db, err := gorm.Open(postgres.Open(cfg.DB.URL), &gorm.Config{
+		DisableAutomaticPing: true,
+		NowFunc:              func() time.Time { return time.Now().UTC() },
+		Logger: gormlogger.NewSlogLogger(logger.With("component", "database"), gormlogger.Config{
+			LogLevel:                  gormlogger.Warn,
+			SlowThreshold:             200 * time.Millisecond,
+			ParameterizedQueries:      true,
+			IgnoreRecordNotFoundError: true,
+		}),
+	})
+	if err != nil {
+		return nil, errors.New("initialize PostgreSQL: check db.url and connection options")
+	}
+	return db, nil
+}
+
+func registerLifecycle(lc fx.Lifecycle, db *gorm.DB) error {
+	pool, err := db.DB()
+	if err != nil {
+		return err
+	}
+	lc.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error {
+			if err := pool.PingContext(ctx); err != nil {
+				return errors.Join(fmt.Errorf("connect to PostgreSQL: %w", err), pool.Close())
+			}
+			return nil
+		},
+		OnStop: func(context.Context) error { return pool.Close() },
+	})
+	return nil
+}

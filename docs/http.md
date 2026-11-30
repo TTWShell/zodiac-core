@@ -9,8 +9,8 @@ to define `cfg.Support.Team`, add its YAML value, and bind `MYAPP_SUPPORT_TEAM`.
 
 ## Write the ticket service and route
 
-Create `internal/tickets/tickets.go` with the following contents. The example
-contains one read-only sample ticket so you can try the API without a database.
+Create `internal/tickets/tickets.go` with the following contents. This endpoint
+serves a single in-memory ticket.
 
 ```go
 package tickets
@@ -166,14 +166,16 @@ See [logging](logging.md) for recording additional business events.
 
 ## Paginate a list
 
-Request the second user from the generated service.
+Request the first page of users from the generated service.
 
 ```sh
-curl 'http://127.0.0.1:8080/users?page=2&size=1'
+curl 'http://127.0.0.1:8080/users?page=1&size=20'
 ```
 
+An empty `users` table returns this page.
+
 ```json
-{"code":0,"data":{"items":[{"id":2,"name":"Lin"}],"total":2,"page":2,"size":1},"message":"Success"}
+{"code":0,"data":{"items":[],"total":0,"page":1,"size":20},"message":"Success"}
 ```
 
 Use `pagination.Params` from `github.com/TTWShell/zodiac-core/pagination` as

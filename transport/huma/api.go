@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/TTWShell/zodiac-core/pagination"
 	"github.com/TTWShell/zodiac-core/response"
 )
 
@@ -20,7 +21,25 @@ func DefaultConfig(title, version string) huma.Config {
 	// Keep the Zodiac envelope free of Huma's additional $schema property.
 	cfg.CreateHooks = nil
 	cfg.Formats = maps.Clone(cfg.Formats)
+	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaName)
 	return cfg
+}
+
+// Huma gives Page[T] and Page[*T] the same name. Preserve pointer depth for page items.
+func schemaName(t reflect.Type, hint string) string {
+	name := huma.DefaultSchemaNamer(t, hint)
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct || t.PkgPath() != reflect.TypeFor[pagination.Params]().PkgPath() {
+		return name
+	}
+	if items, ok := t.FieldByName("Items"); ok && items.Type.Kind() == reflect.Slice {
+		for elem := items.Type.Elem(); elem.Kind() == reflect.Pointer; elem = elem.Elem() {
+			name += ".Ptr"
+		}
+	}
+	return name
 }
 
 // Body is the Zodiac envelope for an explicit Huma output's Body field.

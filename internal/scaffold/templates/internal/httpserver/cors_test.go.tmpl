@@ -14,6 +14,7 @@ func TestCORSPreflight(t *testing.T) {
 	const second = "https://admin.example.com"
 	const allowed = first + ", " + second
 	t.Setenv("APPLICATION_ENVIRONMENT", "testing")
+	t.Setenv("{{envPrefix .Name}}_DB_URL", "postgresql:///test")
 	for _, tc := range []struct {
 		name, origins, origin, wantOrigin string
 		wantStatus int

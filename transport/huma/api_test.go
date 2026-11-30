@@ -20,6 +20,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/TTWShell/zodiac-core/pagination"
 	"github.com/TTWShell/zodiac-core/response"
 	httptransport "github.com/TTWShell/zodiac-core/transport/http"
 	humatransport "github.com/TTWShell/zodiac-core/transport/huma"
@@ -191,6 +192,29 @@ func TestOperationSchema(t *testing.T) {
 		if w := request(router, "GET", path); w.Code != 200 || strings.Contains(w.Body.String(), `"message":"Success"`) {
 			t.Fatal("documentation wrapped", path)
 		}
+	}
+}
+
+func TestPaginationSchemas(t *testing.T) {
+	_, api := newAPI(t, io.Discard)
+	checkPageSchema[pagination.Page[payload]](t, api, "values")
+	checkPageSchema[pagination.Page[*payload]](t, api, "pointers")
+	checkPageSchema[pagination.CursorPage[payload, string]](t, api, "cursor-values")
+	checkPageSchema[pagination.CursorPage[*payload, string]](t, api, "cursor-pointers")
+}
+
+func checkPageSchema[T any](t *testing.T, api huma.API, id string) {
+	t.Helper()
+	op := huma.Operation{OperationID: id, Method: http.MethodGet, Path: "/" + id}
+	humatransport.Register(api, op, func(context.Context, *struct{}) (T, error) {
+		var page T
+		return page, nil
+	})
+	doc := api.OpenAPI()
+	body := doc.Paths[op.Path].Get.Responses["200"].Content["application/json"].Schema
+	ref := body.Properties["data"].AnyOf[0].Ref
+	if ref == "" || doc.Components.Schemas.TypeFromRef(ref) != reflect.TypeFor[T]() {
+		t.Fatalf("%s: expected a schema reference for %v, got %q", op.Path, reflect.TypeFor[T](), ref)
 	}
 }
 
