@@ -692,7 +692,7 @@
 
 
 <h1 id="create-a-service">Create a service</h1>
-<p>Requires Go 1.26.0 or newer.</p>
+<p>Requires Go 1.26.0 or newer and access to a PostgreSQL database.</p>
 <h2 id="install-the-project-generator">Install the project generator</h2>
 <div class="highlight"><pre><span></span><code>go<span class="w"> </span>install<span class="w"> </span>github.com/TTWShell/zodiac-core/cmd/zodiac@latest
 </code></pre></div>
@@ -709,7 +709,9 @@ throughout this tutorial; replace it with your repository's module path in your
 own project, including in the examples' imports.</p>
 <p>The generator creates a new <code>myapp</code> directory. It must be absent or empty.</p>
 <h2 id="start-the-service">Start the service</h2>
-<div class="highlight"><pre><span></span><code><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve
+<p>Set <code>MYAPP_DB_URL</code> to your PostgreSQL connection URL.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">MYAPP_DB_URL</span><span class="o">=</span><span class="s1">'postgresql:///myapp'</span>
+<span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve
 </code></pre></div>
 <p>Check it from another terminal:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/health

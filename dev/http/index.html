@@ -375,6 +375,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#paginate-a-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paginate a list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#return-other-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -653,6 +664,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#paginate-a-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paginate a list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#return-other-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -698,8 +720,8 @@ it does not exist, or a validation error when its ID is invalid.</p>
 <p>First, follow <a href="../configuration/#add-a-business-setting">Add a business setting</a>
 to define <code>cfg.Support.Team</code>, add its YAML value, and bind <code>MYAPP_SUPPORT_TEAM</code>.</p>
 <h2 id="write-the-ticket-service-and-route">Write the ticket service and route</h2>
-<p>Create <code>internal/tickets/tickets.go</code> with the following contents. The example
-contains one read-only sample ticket so you can try the API without a database.</p>
+<p>Create <code>internal/tickets/tickets.go</code> with the following contents. This endpoint
+serves a single in-memory ticket.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">tickets</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="p">(</span>
@@ -818,6 +840,31 @@ options:</p>
 <p>The successful request also emits a <code>Ticket retrieved</code> log with <code>ticket_id</code> and
 <code>request_id</code>. Compare the latter with the response's <code>X-Request-ID</code> header.
 See <a href="../logging/">logging</a> for recording additional business events.</p>
+<h2 id="paginate-a-list">Paginate a list</h2>
+<p>Request the first page of users from the generated service.</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s1">'http://127.0.0.1:8080/users?page=1&amp;size=20'</span>
+</code></pre></div>
+<p>An empty <code>users</code> table returns this page.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"data"</span><span class="p">:{</span><span class="nt">"items"</span><span class="p">:[],</span><span class="nt">"total"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"page"</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span><span class="nt">"size"</span><span class="p">:</span><span class="mi">20</span><span class="p">},</span><span class="nt">"message"</span><span class="p">:</span><span class="s2">"Success"</span><span class="p">}</span>
+</code></pre></div>
+<p>Use <code>pagination.Params</code> from <code>github.com/TTWShell/zodiac-core/pagination</code> as
+the handler input. The default is page 1 with 20 items, up to 100 per page.
+Return <code>pagination.NewPage(items, total, *input)</code> with the count of all matching
+records.</p>
+<p>For cursor pagination, embed <code>pagination.SizeParams</code> in the input and declare
+the <code>cursor</code> query parameter as a string token or an <code>int64</code> sequence number.
+When reading messages in descending sequence order, fetch up to <code>size + 1</code>
+matching rows and build a <code>pagination.CursorPage[Message, int64]</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">next</span><span class="w"> </span><span class="o">*</span><span class="kt">int64</span>
+<span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">messages</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">messages</span><span class="p">[:</span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="p">]</span>
+<span class="w">    </span><span class="nx">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">messages</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nx">messages</span><span class="p">)</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="nx">Seq</span>
+<span class="p">}</span>
+<span class="k">return</span><span class="w"> </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">NewCursorPage</span><span class="p">(</span><span class="nx">messages</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">),</span><span class="w"> </span><span class="kc">nil</span>
+</code></pre></div>
+<p>Clients omit <code>cursor</code> on the first request. On subsequent requests they pass
+<code>next_cursor</code> as <code>cursor</code>; the message query selects sequences below it.
+The last page has <code>next_cursor: null</code> and <code>has_more: false</code>.</p>
 <h2 id="return-other-results">Return other results</h2>
 <table>
 <thead>

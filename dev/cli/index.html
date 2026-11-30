@@ -694,7 +694,8 @@ and single hyphens. Output directories must be absent or empty. The generator
 rejects existing files and symbolic-link destinations.</p>
 <p>Run <code>go mod tidy</code> inside the generated project to download its dependencies.</p>
 <h2 id="run-the-generated-applications-commands">Run the generated application's commands</h2>
-<p>From the application's directory:</p>
+<p>Run the service from the application's directory with <code>MYAPP_DB_URL</code> set to
+your PostgreSQL connection URL.</p>
 <div class="highlight"><pre><span></span><code><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
 </code></pre></div>
 <p><code>--config-dir</code> defaults to <code>config</code>, relative to the current working directory.

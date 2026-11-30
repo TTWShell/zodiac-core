@@ -739,6 +739,7 @@ an installed service, you can use an absolute path:</p>
 <span class="kd">type</span><span class="w"> </span><span class="nx">Config</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">HTTP</span><span class="w">    </span><span class="nx">HTTPConfig</span><span class="w">          </span><span class="s">`mapstructure:"http"`</span>
 <span class="w">    </span><span class="nx">CORS</span><span class="w">    </span><span class="nx">CORSConfig</span><span class="w">          </span><span class="s">`mapstructure:"cors"`</span>
+<span class="w">    </span><span class="nx">DB</span><span class="w">      </span><span class="nx">DBConfig</span><span class="w">            </span><span class="s">`mapstructure:"db"`</span>
 <span class="w">    </span><span class="nx">Env</span><span class="w">     </span><span class="nx">zconfig</span><span class="p">.</span><span class="nx">Environment</span><span class="w"> </span><span class="s">`mapstructure:"-"`</span>
 <span class="w">    </span><span class="nx">Support</span><span class="w"> </span><span class="nx">SupportConfig</span><span class="w">       </span><span class="s">`mapstructure:"support"`</span>
 <span class="p">}</span>
@@ -752,6 +753,7 @@ an installed service, you can use an absolute path:</p>
 <div class="highlight"><pre><span></span><code><span class="nx">EnvBindings</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span>
 <span class="w">    </span><span class="s">"http.addr"</span><span class="p">:</span><span class="w">            </span><span class="s">"MYAPP_HTTP_ADDR"</span><span class="p">,</span>
 <span class="w">    </span><span class="s">"cors.allowed_origins"</span><span class="p">:</span><span class="w"> </span><span class="s">"MYAPP_CORS_ALLOWED_ORIGINS"</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"db.url"</span><span class="p">:</span><span class="w">               </span><span class="s">"MYAPP_DB_URL"</span><span class="p">,</span>
 <span class="w">    </span><span class="s">"support.team"</span><span class="p">:</span><span class="w">         </span><span class="s">"MYAPP_SUPPORT_TEAM"</span><span class="p">,</span>
 <span class="p">},</span>
 </code></pre></div>
