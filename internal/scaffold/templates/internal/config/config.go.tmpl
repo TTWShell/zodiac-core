@@ -73,14 +73,17 @@ func (c *Config) Validate() error {
 	if err != nil || number < 0 || number > 65535 {
 		return errors.New("http.addr must contain a port between 0 and 65535")
 	}
-	for name, timeout := range map[string]time.Duration{
-		"read_header_timeout": c.HTTP.ReadHeaderTimeout,
-		"read_timeout":        c.HTTP.ReadTimeout,
-		"write_timeout":       c.HTTP.WriteTimeout,
-		"idle_timeout":        c.HTTP.IdleTimeout,
+	for _, field := range []struct {
+		name  string
+		value time.Duration
+	}{
+		{"read_header_timeout", c.HTTP.ReadHeaderTimeout},
+		{"read_timeout", c.HTTP.ReadTimeout},
+		{"write_timeout", c.HTTP.WriteTimeout},
+		{"idle_timeout", c.HTTP.IdleTimeout},
 	} {
-		if timeout <= 0 {
-			return fmt.Errorf("http.%s must be positive", name)
+		if field.value <= 0 {
+			return fmt.Errorf("http.%s must be positive", field.name)
 		}
 	}
 	return nil
