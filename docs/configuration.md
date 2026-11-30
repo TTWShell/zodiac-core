@@ -27,8 +27,7 @@ APPLICATION_ENVIRONMENT=production ./bin/myapp serve --config-dir /etc/myapp
 
 ## Add a business setting
 
-The ticket example needs a support team name. In `internal/config/config.go`,
-add `SupportConfig` and replace the existing `Config` declaration with:
+The ticket service uses `support.team`. In `internal/config/config.go`:
 
 ```go
 type SupportConfig struct {
@@ -36,14 +35,14 @@ type SupportConfig struct {
 }
 
 type Config struct {
-    HTTP    HTTPConfig         `mapstructure:"http"`
-    Support SupportConfig      `mapstructure:"support"`
+    HTTP    HTTPConfig          `mapstructure:"http"`
+    CORS    CORSConfig          `mapstructure:"cors"`
     Env     zconfig.Environment `mapstructure:"-"`
+    Support SupportConfig       `mapstructure:"support"`
 }
 ```
 
-Keep the file's existing imports, `HTTPConfig`, and loading function.
-Append this setting to `config/app.yaml`, keeping the existing `http` settings:
+Set the default in the `support` section of `config/app.yaml`:
 
 ```yaml
 support:
@@ -52,31 +51,28 @@ support:
 
 ## Allow an environment override
 
-In the same file's `Load` function, update `EnvBindings` to include the new key:
+`Load` binds environment variables to configuration keys through `EnvBindings`:
 
 ```go
 EnvBindings: map[string]string{
-    "http.addr":    "MYAPP_HTTP_ADDR",
-    "support.team": "MYAPP_SUPPORT_TEAM",
+    "http.addr":            "MYAPP_HTTP_ADDR",
+    "cors.allowed_origins": "MYAPP_CORS_ALLOWED_ORIGINS",
+    "support.team":         "MYAPP_SUPPORT_TEAM",
 },
 ```
 
-Restart with an override:
+Run the ticket service with `support.team` set to `priority`:
 
 ```sh
 APPLICATION_ENVIRONMENT=develop MYAPP_SUPPORT_TEAM=priority go run ./cmd/myapp serve
 ```
 
-The effective team is now `priority`. An unbound environment variable does not
-change configuration; an empty binding value falls back to the file value.
-
-`APPLICATION_ENVIRONMENT` is reserved for selecting which files to load. Do not
-use it as a business setting's environment binding.
+Only explicitly bound variables override file values. Empty variables fall back
+to the file value. `APPLICATION_ENVIRONMENT` is reserved for environment selection.
 
 ## Reject invalid settings at startup
 
-Add this check inside the existing `(*Config).Validate` method, before its final
-`return nil`:
+In `(*Config).Validate`, require a team name:
 
 ```go
 if c.Support.Team == "" {
@@ -84,9 +80,8 @@ if c.Support.Team == "" {
 }
 ```
 
-Validation runs after file and environment values are decoded. An invalid
-configuration prevents the generated server from starting. Keep the existing
-HTTP checks.
+The loader calls `Validate` after decoding files and environment overrides.
+A validation error prevents the service from starting.
 
 ## Understand overrides
 

@@ -294,6 +294,9 @@ humatransport.RegisterOutput(api, huma.Operation{
     },
 }, func(ctx context.Context, input *GetInput) (*xmlOutput, error) {
     ticket, err := service.Get(ctx, input.ID)
+    if errors.Is(err, ErrNotFound) {
+        return nil, response.NotFound("Ticket not found")
+    }
     if err != nil {
         return nil, err
     }
