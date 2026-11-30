@@ -164,6 +164,41 @@ The successful request also emits a `Ticket retrieved` log with `ticket_id` and
 `request_id`. Compare the latter with the response's `X-Request-ID` header.
 See [logging](logging.md) for recording additional business events.
 
+## Paginate a list
+
+Request the second user from the generated service.
+
+```sh
+curl 'http://127.0.0.1:8080/users?page=2&size=1'
+```
+
+```json
+{"code":0,"data":{"items":[{"id":2,"name":"Lin"}],"total":2,"page":2,"size":1},"message":"Success"}
+```
+
+Use `pagination.Params` from `github.com/TTWShell/zodiac-core/pagination` as
+the handler input. The default is page 1 with 20 items, up to 100 per page.
+Return `pagination.NewPage(items, total, *input)` with the count of all matching
+records.
+
+For cursor pagination, embed `pagination.SizeParams` in the input and declare
+the `cursor` query parameter as a string token or an `int64` sequence number.
+When reading messages in descending sequence order, fetch up to `size + 1`
+matching rows and build a `pagination.CursorPage[Message, int64]`.
+
+```go
+var next *int64
+if len(messages) > input.Size {
+    messages = messages[:input.Size]
+    next = &messages[len(messages)-1].Seq
+}
+return pagination.NewCursorPage(messages, input.Size, next), nil
+```
+
+Clients omit `cursor` on the first request. On subsequent requests they pass
+`next_cursor` as `cursor`; the message query selects sequences below it.
+The last page has `next_cursor: null` and `has_more: false`.
+
 ## Return other results
 
 | What the endpoint needs | What to use |

@@ -1,0 +1,38 @@
+package user
+
+import (
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"testing"
+
+	"github.com/danielgtaylor/huma/v2/adapters/humachi"
+	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/TTWShell/zodiac-core/pagination"
+	"github.com/TTWShell/zodiac-core/response"
+	humatransport "github.com/TTWShell/zodiac-core/transport/huma"
+)
+
+func TestListUsersPagination(t *testing.T) {
+	api := humatest.Wrap(t, humachi.New(chi.NewRouter(), humatransport.DefaultConfig("Test", "1.0")))
+	Register(api, NewService(slog.Default()))
+
+	w := api.Get("/users?page=2&size=1")
+	if w.Code != http.StatusOK {
+		t.Fatalf("second page: HTTP %d: %s", w.Code, w.Body)
+	}
+	var body response.Response[pagination.Page[User]]
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	page := body.Data
+	if page.Page != 2 || page.Size != 1 || page.Total != 2 || len(page.Items) != 1 || page.Items[0] != (User{ID: 2, Name: "Lin"}) {
+		t.Fatalf("unexpected second page: %+v", page)
+	}
+
+	if w := api.Get("/users?size=101"); w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("oversized page: HTTP %d: %s", w.Code, w.Body)
+	}
+}

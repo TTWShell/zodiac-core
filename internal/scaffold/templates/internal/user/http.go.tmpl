@@ -7,6 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/TTWShell/zodiac-core/pagination"
 	"github.com/TTWShell/zodiac-core/response"
 	humatransport "github.com/TTWShell/zodiac-core/transport/huma"
 )
@@ -21,8 +22,8 @@ func Register(api huma.API, service *Service) {
 		Method:      http.MethodGet,
 		Path:        "/users",
 		Summary:     "List users",
-	}, func(ctx context.Context, input *struct{}) ([]User, error) {
-		return service.List(ctx), nil
+	}, func(ctx context.Context, input *pagination.Params) (pagination.Page[User], error) {
+		return service.List(ctx, *input), nil
 	})
 	humatransport.Register(api, huma.Operation{
 		OperationID: "get-user",

@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
+
+	"github.com/TTWShell/zodiac-core/pagination"
 )
 
 var ErrNotFound = errors.New("user not found")
@@ -29,10 +32,15 @@ func NewService(logger *slog.Logger) *Service {
 	}
 }
 
-func (s *Service) List(context.Context) []User {
-	users := make([]User, len(s.users))
-	copy(users, s.users)
-	return users
+func (s *Service) List(_ context.Context, params pagination.Params) pagination.Page[User] {
+	total := len(s.users)
+	var users []User
+	if params.Page > 0 && params.Size > 0 && params.Page-1 <= total/params.Size {
+		start := (params.Page - 1) * params.Size
+		end := start + min(params.Size, total-start)
+		users = slices.Clone(s.users[start:end])
+	}
+	return pagination.NewPage(users, int64(total), params)
 }
 
 func (s *Service) Get(ctx context.Context, id int) (*User, error) {
