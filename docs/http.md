@@ -17,6 +17,7 @@ package tickets
 
 import (
     "context"
+    "errors"
     "log/slog"
     "net/http"
 
@@ -25,6 +26,8 @@ import (
     "github.com/TTWShell/zodiac-core/response"
     humatransport "github.com/TTWShell/zodiac-core/transport/huma"
 )
+
+var ErrNotFound = errors.New("ticket not found")
 
 type Ticket struct {
     ID    int    `json:"id"`
@@ -49,7 +52,7 @@ func NewService(team string, logger *slog.Logger) *Service {
 func (s *Service) Get(ctx context.Context, id int) (*Ticket, error) {
     ticket, ok := s.tickets[id]
     if !ok {
-        return nil, response.NewError(http.StatusNotFound, "Ticket not found")
+        return nil, ErrNotFound
     }
     s.logger.InfoContext(ctx, "Ticket retrieved", "ticket_id", id)
     return &ticket, nil
@@ -67,7 +70,11 @@ func Register(api huma.API, service *Service) {
         Summary:     "Get a ticket",
         Errors:      []int{http.StatusNotFound},
     }, func(ctx context.Context, input *GetInput) (*Ticket, error) {
-        return service.Get(ctx, input.ID)
+        ticket, err := service.Get(ctx, input.ID)
+        if errors.Is(err, ErrNotFound) {
+            return nil, response.NotFound("Ticket not found")
+        }
+        return ticket, err
     })
 }
 ```
@@ -163,7 +170,7 @@ See [logging](logging.md) for recording additional business events.
 |---|---|
 | Business data with the standard envelope | `humatransport.Register` |
 | HTTP 201 after creating a resource | `Register` with `DefaultStatus: http.StatusCreated` |
-| A public business failure | Return `response.NewError(status, message)` |
+| A public business failure | Return `response.NotFound(message)` or `response.NewError(status, message)` |
 | Response headers or a custom body | `humatransport.RegisterOutput` |
 | A stream or HTTP 204 with no body | `RegisterOutput` with Huma's corresponding output type |
 
@@ -173,6 +180,29 @@ Creation responses use business code `201` and message `Created`. Other successf
 
 Business error codes default to the HTTP status. Set the returned error's `Code`
 and `Data` fields if clients need an application-specific code or public details.
+
+Return domain errors from services and map them in HTTP handlers with `errors.Is`,
+as in the ticket example. These helpers return `*response.Error`:
+
+| Helper | HTTP status |
+|---|---|
+| `response.BadRequest(message)` | 400 |
+| `response.Unauthorized(message)` | 401 |
+| `response.Forbidden(message)` | 403 |
+| `response.NotFound(message)` | 404 |
+| `response.Conflict(message)` | 409 |
+| `response.UnprocessableEntity(message)` | 422 |
+
+An empty message uses the HTTP status text. Use `response.NewError(status, message)`
+for other statuses. For example, a handler can return HTTP 409 with business code 1001:
+
+```go
+err := response.Conflict("Username already exists")
+err.Code = 1001
+err.Data = map[string]string{"field": "username"}
+return nil, err
+```
+
 Huma errors use the same envelope and retain their HTTP status and explicit
 message. Client error details appear in `data.errors`; without details, `data`
 is null. For 5xx errors, causes are logged instead of included in the response.
@@ -264,6 +294,9 @@ humatransport.RegisterOutput(api, huma.Operation{
     },
 }, func(ctx context.Context, input *GetInput) (*xmlOutput, error) {
     ticket, err := service.Get(ctx, input.ID)
+    if errors.Is(err, ErrNotFound) {
+        return nil, response.NotFound("Ticket not found")
+    }
     if err != nil {
         return nil, err
     }

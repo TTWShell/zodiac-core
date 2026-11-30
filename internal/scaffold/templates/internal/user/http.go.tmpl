@@ -33,7 +33,7 @@ func Register(api huma.API, service *Service) {
 	}, func(ctx context.Context, input *GetInput) (*User, error) {
 		user, err := service.Get(ctx, input.ID)
 		if errors.Is(err, ErrNotFound) {
-			return nil, response.NewError(http.StatusNotFound, "User not found")
+			return nil, response.NotFound("User not found")
 		}
 		return user, err
 	})

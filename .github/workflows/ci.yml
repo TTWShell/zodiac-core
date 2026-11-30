@@ -65,6 +65,7 @@ jobs:
             --core-path "$PWD" --output "$project"
           cd "$project"
           go mod tidy
+          go test ./...
           go build -o service ./cmd/smoke-service
           APPLICATION_ENVIRONMENT=develop SMOKE_SERVICE_HTTP_ADDR=127.0.0.1:18080 \
             ./service serve --config-dir ./config >server.log 2>&1 &

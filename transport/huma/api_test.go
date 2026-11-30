@@ -74,7 +74,7 @@ func registerItems(t *testing.T, logs io.Writer) (*chi.Mux, huma.API, huma.Opera
 	}) (*payload, error) {
 		switch in.ID {
 		case 2:
-			err := response.NewError(409, "Already exists")
+			err := response.Conflict("Already exists")
 			err.Code, err.Data = 1001, "duplicate"
 			return nil, fmt.Errorf("service: %w", huma.ErrorWithHeaders(err, http.Header{"Retry-After": {"10"}}))
 		case 3:

@@ -29,7 +29,7 @@ type Options struct {
 	Name        string
 	Module      string
 	Output      string
-	CoreVersion string
+	CoreVersion string // Version of the CLI that owns these templates.
 	CorePath    string
 }
 
@@ -94,12 +94,11 @@ func resolveCore(opts Options) (Options, error) {
 			return opts, fmt.Errorf("core path must contain module %s", CoreModule)
 		}
 		opts.CorePath = path
+		opts.CoreVersion = "v0.0.0"
+		return opts, nil
 	}
 	if opts.CoreVersion == "" {
-		if opts.CorePath == "" {
-			return opts, errors.New("this development build has no published core version; use --core-path for a local checkout or --core-version for a published release")
-		}
-		opts.CoreVersion = "v0.0.0"
+		return opts, errors.New("this development build has no published core version; use --core-path for a local checkout or install a versioned CLI")
 	}
 	if !semver.IsValid(opts.CoreVersion) || semver.Canonical(opts.CoreVersion) != opts.CoreVersion {
 		return opts, fmt.Errorf("core version must be a canonical Go module version, got %q", opts.CoreVersion)

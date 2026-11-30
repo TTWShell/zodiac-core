@@ -36,6 +36,36 @@ func NewError(status int, message string) *Error {
 	return &Error{Status: status, Response: Response[any]{Code: status, Message: message}}
 }
 
+// BadRequest creates a 400 error. An empty message uses the HTTP status text.
+func BadRequest(message string) *Error {
+	return NewError(http.StatusBadRequest, message)
+}
+
+// Unauthorized creates a 401 error. An empty message uses the HTTP status text.
+func Unauthorized(message string) *Error {
+	return NewError(http.StatusUnauthorized, message)
+}
+
+// Forbidden creates a 403 error. An empty message uses the HTTP status text.
+func Forbidden(message string) *Error {
+	return NewError(http.StatusForbidden, message)
+}
+
+// NotFound creates a 404 error. An empty message uses the HTTP status text.
+func NotFound(message string) *Error {
+	return NewError(http.StatusNotFound, message)
+}
+
+// Conflict creates a 409 error. An empty message uses the HTTP status text.
+func Conflict(message string) *Error {
+	return NewError(http.StatusConflict, message)
+}
+
+// UnprocessableEntity creates a 422 error. An empty message uses the HTTP status text.
+func UnprocessableEntity(message string) *Error {
+	return NewError(http.StatusUnprocessableEntity, message)
+}
+
 func (e *Error) Error() string { return e.Message }
 func (e *Error) Unwrap() error { return e.Cause }
 

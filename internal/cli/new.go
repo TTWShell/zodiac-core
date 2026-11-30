@@ -10,8 +10,8 @@ import (
 	"github.com/TTWShell/zodiac-core/internal/scaffold"
 )
 
-func newProjectCommand() *cobra.Command {
-	var modulePath, output, coreVersion, corePath string
+func newProjectCommand(coreVersion string) *cobra.Command {
+	var modulePath, output, corePath string
 	cmd := &cobra.Command{
 		Use:   "new <name>",
 		Short: "Generate a standalone Go service with Cobra and Fx",
@@ -34,7 +34,6 @@ func newProjectCommand() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&modulePath, "module", "", "Go module path for the generated project (required)")
 	cmd.Flags().StringVarP(&output, "output", "o", "", "Destination directory (default: ./<name>; must be empty or absent)")
-	cmd.Flags().StringVar(&coreVersion, "core-version", builtCoreVersion(), "Published ZodiacCore version (defaults to this CLI's release version)")
 	cmd.Flags().StringVar(&corePath, "core-path", "", "Local ZodiacCore checkout; writes an explicit development replace directive")
 	// The flag is defined immediately above, so marking it required cannot fail.
 	if err := cmd.MarkFlagRequired("module"); err != nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	zconfig "github.com/TTWShell/zodiac-core/config"
@@ -25,9 +26,15 @@ type HTTPConfig struct {
 	IdleTimeout       time.Duration `mapstructure:"idle_timeout"`
 }
 
+// CORSConfig enables cross-origin requests when allowed origins are configured.
+type CORSConfig struct {
+	AllowedOrigins []string `mapstructure:"allowed_origins"`
+}
+
 // Config holds the application's settings and resolved environment.
 type Config struct {
 	HTTP HTTPConfig `mapstructure:"http"`
+	CORS CORSConfig `mapstructure:"cors"`
 	Env  zconfig.Environment `mapstructure:"-"`
 }
 
@@ -43,6 +50,7 @@ func Load(options Options) (*Config, error) {
 		SearchPaths: []string{directory},
 		EnvBindings: map[string]string{
 			"http.addr": "{{envPrefix .Name}}_HTTP_ADDR",
+			"cors.allowed_origins": "{{envPrefix .Name}}_CORS_ALLOWED_ORIGINS",
 		},
 	}
 	source, err := zconfig.Read(loadOptions)
@@ -53,6 +61,13 @@ func Load(options Options) (*Config, error) {
 	if err := source.Decode(cfg); err != nil {
 		return nil, err
 	}
+	origins := cfg.CORS.AllowedOrigins[:0]
+	for _, origin := range cfg.CORS.AllowedOrigins {
+		if origin = strings.TrimSpace(origin); origin != "" {
+			origins = append(origins, origin)
+		}
+	}
+	cfg.CORS.AllowedOrigins = origins
 	return cfg, nil
 }
 
@@ -66,14 +81,17 @@ func (c *Config) Validate() error {
 	if err != nil || number < 0 || number > 65535 {
 		return errors.New("http.addr must contain a port between 0 and 65535")
 	}
-	for name, timeout := range map[string]time.Duration{
-		"read_header_timeout": c.HTTP.ReadHeaderTimeout,
-		"read_timeout":        c.HTTP.ReadTimeout,
-		"write_timeout":       c.HTTP.WriteTimeout,
-		"idle_timeout":        c.HTTP.IdleTimeout,
+	for _, field := range []struct {
+		name  string
+		value time.Duration
+	}{
+		{"read_header_timeout", c.HTTP.ReadHeaderTimeout},
+		{"read_timeout", c.HTTP.ReadTimeout},
+		{"write_timeout", c.HTTP.WriteTimeout},
+		{"idle_timeout", c.HTTP.IdleTimeout},
 	} {
-		if timeout <= 0 {
-			return fmt.Errorf("http.%s must be positive", name)
+		if field.value <= 0 {
+			return fmt.Errorf("http.%s must be positive", field.name)
 		}
 	}
 	return nil

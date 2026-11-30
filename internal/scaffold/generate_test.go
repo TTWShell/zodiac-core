@@ -87,7 +87,10 @@ func TestLocalCoreDependencyIsExplicitAndQuoted(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(core, "go.mod"), []byte("module "+CoreModule+"\n\ngo 1.26.0\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	dir, err := Generate(Options{Name: "demo", Module: "example.com/demo", Output: filepath.Join(base, "demo"), CorePath: core})
+	dir, err := Generate(Options{
+		Name: "demo", Module: "example.com/demo", Output: filepath.Join(base, "demo"),
+		CorePath: core, CoreVersion: "v0.2.1+dirty",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +98,12 @@ func TestLocalCoreDependencyIsExplicitAndQuoted(t *testing.T) {
 	if len(mod.Replace) != 1 || mod.Replace[0].Old.Path != CoreModule || mod.Replace[0].New.Path != core {
 		t.Fatalf("incorrect local replacement: %v", mod.Replace)
 	}
+	for _, dependency := range mod.Require {
+		if dependency.Mod.Path == CoreModule && dependency.Mod.Version == "v0.0.0" {
+			return
+		}
+	}
+	t.Fatal("missing v0.0.0 requirement for local core")
 }
 
 func TestGenerateRejectsInvalidInputsBeforeWriting(t *testing.T) {

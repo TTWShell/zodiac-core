@@ -15,10 +15,11 @@ Go installs the executable into `GOBIN`, or `GOPATH/bin` when `GOBIN` is unset;
 include that directory in your `PATH`.
 
 A version-installed CLI records its own ZodiacCore version in the generated
-project's `go.mod`. Without release tags, Go may resolve `@latest` to a
+project's `go.mod`. To generate with an older core version, run the matching CLI
+version. Without release tags, Go may resolve `@latest` to a
 pseudo-version.
 
-## Choose a directory or dependency version
+## Generation options
 
 ```text
 zodiac new <name> --module <module-path> [flags]
@@ -28,8 +29,7 @@ zodiac new <name> --module <module-path> [flags]
 |---|---|
 | `--module` | Set the new application's Go module path; required |
 | `--output`, `-o` | Write somewhere other than `./<name>` |
-| `--core-version` | Select a particular available ZodiacCore version for the application |
-| `--core-path` | Set a local ZodiacCore module path using a `replace` directive |
+| `--core-path` | Use a local ZodiacCore checkout (required when the CLI has no embedded version) |
 
 For example, generate into a separate application directory:
 

@@ -7,14 +7,25 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 
 	httptransport "github.com/TTWShell/zodiac-core/transport/http"
 	humatransport "github.com/TTWShell/zodiac-core/transport/huma"
+
+	"{{.Module}}/internal/config"
 )
 
-func newRouter(logger *slog.Logger) *chi.Mux {
+func newRouter(cfg *config.Config, logger *slog.Logger) *chi.Mux {
 	router := chi.NewRouter()
 	router.Use(httptransport.Middleware(httptransport.Options{ServiceName: "{{.Name}}", Logger: logger}))
+	if len(cfg.CORS.AllowedOrigins) > 0 {
+		router.Use(cors.Handler(cors.Options{
+			AllowedOrigins: cfg.CORS.AllowedOrigins,
+			AllowedMethods: []string{http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
+			AllowedHeaders: []string{"Accept", "Authorization", "Content-Type", "X-Request-ID"},
+			ExposedHeaders: []string{"X-Request-ID"},
+		}))
+	}
 	router.NotFound(httptransport.ErrorHandler(http.StatusNotFound))
 	router.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		for _, method := range []string{
