@@ -31,10 +31,16 @@ type CORSConfig struct {
 	AllowedOrigins []string `mapstructure:"allowed_origins"`
 }
 
+// DBConfig configures the PostgreSQL connection.
+type DBConfig struct {
+	URL string `mapstructure:"url"`
+}
+
 // Config holds the application's settings and resolved environment.
 type Config struct {
 	HTTP HTTPConfig `mapstructure:"http"`
 	CORS CORSConfig `mapstructure:"cors"`
+	DB   DBConfig `mapstructure:"db"`
 	Env  zconfig.Environment `mapstructure:"-"`
 }
 
@@ -51,6 +57,7 @@ func Load(options Options) (*Config, error) {
 		EnvBindings: map[string]string{
 			"http.addr": "{{envPrefix .Name}}_HTTP_ADDR",
 			"cors.allowed_origins": "{{envPrefix .Name}}_CORS_ALLOWED_ORIGINS",
+			"db.url": "{{envPrefix .Name}}_DB_URL",
 		},
 	}
 	source, err := zconfig.Read(loadOptions)
@@ -71,7 +78,7 @@ func Load(options Options) (*Config, error) {
 	return cfg, nil
 }
 
-// Validate checks the listen address, port range, and positive timeouts.
+// Validate checks the HTTP settings and PostgreSQL URL.
 func (c *Config) Validate() error {
 	_, port, err := net.SplitHostPort(c.HTTP.Addr)
 	if err != nil {
@@ -93,6 +100,9 @@ func (c *Config) Validate() error {
 		if field.value <= 0 {
 			return fmt.Errorf("http.%s must be positive", field.name)
 		}
+	}
+	if strings.TrimSpace(c.DB.URL) == "" {
+		return errors.New("db.url is required")
 	}
 	return nil
 }

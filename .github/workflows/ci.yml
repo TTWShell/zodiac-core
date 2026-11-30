@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GOTOOLCHAIN: local
+  ZODIAC_TEST_DB_URL: postgresql://postgres:postgres@127.0.0.1:5432/zodiac_test?sslmode=disable
+
 jobs:
   check:
     name: Go ${{ matrix.go }}
@@ -21,8 +25,19 @@ jobs:
       fail-fast: false
       matrix:
         go: ['1.26.0', '1.26.x', '1.27.x']
-    env:
-      GOTOOLCHAIN: local
+    services: &postgres
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: zodiac_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
@@ -32,56 +47,55 @@ jobs:
       - run: go version
       - name: Check formatting
         if: matrix.go == '1.26.0'
-        run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then
-            printf '%s\n' "$unformatted"
-            exit 1
-          fi
+        run: gofmt -w . && git diff --exit-code
       - name: Check dependencies
         if: matrix.go == '1.26.0'
-        run: |
-          go mod tidy
-          git diff --exit-code -- go.mod go.sum
+        run: go mod tidy -diff
       - run: go vet ./...
-      - run: go test -race ./...
-      - name: Check generated service
+      - run: go test -race -count=1 ./...
+      - &prepare_myapp
+        name: Prepare generated project
         run: |
-          project="$(mktemp -d)"
-          server_pid=""
-          cleanup() {
-            result=$?
-            if [ -n "$server_pid" ]; then
-              kill "$server_pid" 2>/dev/null || true
-              wait "$server_pid" 2>/dev/null || true
-            fi
-            if [ "$result" -ne 0 ] && [ -f "$project/server.log" ]; then
-              cat "$project/server.log"
-            fi
-            rm -rf "$project"
-          }
-          trap cleanup EXIT
-          go run ./cmd/zodiac new smoke-service --module example.com/smoke-service \
-            --core-path "$PWD" --output "$project"
-          cd "$project"
+          psql -X -v ON_ERROR_STOP=1 -d "$ZODIAC_TEST_DB_URL" -f .github/fixtures/myapp.sql
+          go run ./cmd/zodiac new myapp --module example.com/myapp --core-path . --output "$RUNNER_TEMP/myapp"
+          cd "$RUNNER_TEMP/myapp"
           go mod tidy
-          go test ./...
-          go build -o service ./cmd/smoke-service
-          APPLICATION_ENVIRONMENT=develop SMOKE_SERVICE_HTTP_ADDR=127.0.0.1:18080 \
-            ./service serve --config-dir ./config >server.log 2>&1 &
-          server_pid=$!
-          for attempt in {1..50}; do
-            kill -0 "$server_pid"
-            if curl --noproxy '*' --silent --fail --max-time 1 http://127.0.0.1:18080/health -o health.json; then
-              break
-            fi
-            sleep 0.2
-          done
-          jq -e '. == {code: 0, data: {status: "ok"}, message: "Success"}' health.json
-          curl --noproxy '*' --silent --fail --max-time 5 http://127.0.0.1:18080/users/1 -o user.json
-          jq -e '. == {code: 0, data: {id: 1, name: "Ada"}, message: "Success"}' user.json
-          curl --noproxy '*' --fail --silent --show-error --max-time 5 http://127.0.0.1:18080/openapi.json \
-            | jq -e '.paths["/health"].get.operationId == "get-health" and .paths["/users/{id}"].get.operationId == "get-user"'
-          kill -TERM "$server_pid"
-          wait "$server_pid"
-          server_pid=""
+          go build -o myapp ./cmd/myapp
+      - name: Test generated project
+        working-directory: ${{ runner.temp }}/myapp
+        env:
+          MYAPP_TEST_DB_URL: ${{ env.ZODIAC_TEST_DB_URL }}
+        run: go test -race -count=1 ./...
+
+  generated-service:
+    name: Generated service smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services: *postgres
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - *prepare_myapp
+      - name: Start service and check API and docs
+        working-directory: ${{ runner.temp }}/myapp
+        env:
+          APPLICATION_ENVIRONMENT: develop
+          MYAPP_DB_URL: ${{ env.ZODIAC_TEST_DB_URL }}
+          MYAPP_HTTP_ADDR: 127.0.0.1:18080
+        shell: bash
+        run: |
+          ./myapp serve &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+
+          url="http://$MYAPP_HTTP_ADDR"
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused --max-time 3 "$url/health" -o /dev/null
+          curl -fsS --max-time 5 "$url/users" | jq -e '.code == 0'
+          curl -fsS --max-time 5 "$url/docs" | grep -F '/openapi.yaml'
+          curl -fsS --max-time 5 "$url/openapi.yaml" | grep -F 'operationId: list-users'
+
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT

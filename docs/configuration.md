@@ -37,6 +37,7 @@ type SupportConfig struct {
 type Config struct {
     HTTP    HTTPConfig          `mapstructure:"http"`
     CORS    CORSConfig          `mapstructure:"cors"`
+    DB      DBConfig            `mapstructure:"db"`
     Env     zconfig.Environment `mapstructure:"-"`
     Support SupportConfig       `mapstructure:"support"`
 }
@@ -57,6 +58,7 @@ support:
 EnvBindings: map[string]string{
     "http.addr":            "MYAPP_HTTP_ADDR",
     "cors.allowed_origins": "MYAPP_CORS_ALLOWED_ORIGINS",
+    "db.url":               "MYAPP_DB_URL",
     "support.team":         "MYAPP_SUPPORT_TEAM",
 },
 ```

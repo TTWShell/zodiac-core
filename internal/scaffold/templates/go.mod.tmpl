@@ -9,6 +9,8 @@ require (
 	github.com/go-chi/cors v1.2.1
 	github.com/spf13/cobra v1.10.2
 	go.uber.org/fx v1.24.0
+	gorm.io/driver/postgres v1.6.3
+	gorm.io/gorm v1.31.2
 )
 {{if .CorePath}}
 replace github.com/TTWShell/zodiac-core => {{printf "%q" .CorePath}}

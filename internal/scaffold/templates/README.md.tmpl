@@ -1,10 +1,13 @@
 # {{.Name}}
 
-Requires Go 1.26.0 or newer.
+Requires Go 1.26.0 or newer and PostgreSQL.
 
 ## Run locally
 
+Set `{{envPrefix .Name}}_DB_URL` to your PostgreSQL connection URL.
+
 ```sh
+export {{envPrefix .Name}}_DB_URL='postgresql:///{{.Name}}'
 go mod tidy
 APPLICATION_ENVIRONMENT=develop go run ./cmd/{{.Name}} serve --config-dir ./config
 ```
@@ -45,6 +48,11 @@ export {{envPrefix .Name}}_CORS_ALLOWED_ORIGINS='https://app.example.com, https:
 go build -o bin/{{.Name}} ./cmd/{{.Name}}
 APPLICATION_ENVIRONMENT=production ./bin/{{.Name}} serve --config-dir ./config
 ```
+
+## Tests
+
+Run `go test ./...`. To include the user API integration test, set
+`{{envPrefix .Name}}_TEST_DB_URL` to a PostgreSQL test database with a `users` table.
 {{if .CorePath}}
 ## Local dependency
 
