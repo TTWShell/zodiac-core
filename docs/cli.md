@@ -29,6 +29,7 @@ zodiac new <name> --module <module-path> [flags]
 |---|---|
 | `--module` | Set the new application's Go module path; required |
 | `--output`, `-o` | Write somewhere other than `./<name>` |
+| `--core-path` | Use a local ZodiacCore checkout (required when the CLI has no embedded version) |
 
 For example, generate into a separate application directory:
 

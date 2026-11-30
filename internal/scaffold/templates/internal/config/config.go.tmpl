@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	zconfig "github.com/TTWShell/zodiac-core/config"
@@ -60,6 +61,13 @@ func Load(options Options) (*Config, error) {
 	if err := source.Decode(cfg); err != nil {
 		return nil, err
 	}
+	origins := cfg.CORS.AllowedOrigins[:0]
+	for _, origin := range cfg.CORS.AllowedOrigins {
+		if origin = strings.TrimSpace(origin); origin != "" {
+			origins = append(origins, origin)
+		}
+	}
+	cfg.CORS.AllowedOrigins = origins
 	return cfg, nil
 }
 

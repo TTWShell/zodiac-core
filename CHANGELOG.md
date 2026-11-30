@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Added
+
+- Generated services support CORS when `cors.allowed_origins` or the comma-separated `<PROJECT>_CORS_ALLOWED_ORIGINS` environment variable lists allowed origins.
+- The `response` package provides `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, and `UnprocessableEntity` helpers for returning common HTTP errors.
+
+### Removed
+
+- `zodiac new` no longer accepts `--core-version`. To generate a project for a specific ZodiacCore version, run the matching CLI version.
+
+### Fixed
+
+- Generated services report the first invalid HTTP timeout in a consistent order.
+- The WebSocket example accepts upgrades on HTTP writers that support hijacking even when they do not expose deadline controls.
+
 ## [0.2.1] - 2026-11-27
 
 ### Changed
@@ -49,7 +65,8 @@ Initial release. Requires Go 1.26.0 or newer.
 - JSON logging uses `slog` with configurable levels and request and service metadata.
 - Usage guides, versioned documentation, and CI checks cover the library and generated services across Go 1.26 and 1.27.
 
-[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/TTWShell/zodiac-core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/TTWShell/zodiac-core/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/TTWShell/zodiac-core/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TTWShell/zodiac-core/releases/tag/v0.1.0
