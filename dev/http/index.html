@@ -704,6 +704,7 @@ contains one read-only sample ticket so you can try the API without a database.<
 
 <span class="kn">import</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="s">"context"</span>
+<span class="w">    </span><span class="s">"errors"</span>
 <span class="w">    </span><span class="s">"log/slog"</span>
 <span class="w">    </span><span class="s">"net/http"</span>
 
@@ -712,6 +713,8 @@ contains one read-only sample ticket so you can try the API without a database.<
 <span class="w">    </span><span class="s">"github.com/TTWShell/zodiac-core/response"</span>
 <span class="w">    </span><span class="nx">humatransport</span><span class="w"> </span><span class="s">"github.com/TTWShell/zodiac-core/transport/huma"</span>
 <span class="p">)</span>
+
+<span class="kd">var</span><span class="w"> </span><span class="nx">ErrNotFound</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"ticket not found"</span><span class="p">)</span>
 
 <span class="kd">type</span><span class="w"> </span><span class="nx">Ticket</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ID</span><span class="w">    </span><span class="kt">int</span><span class="w">    </span><span class="s">`json:"id"`</span>
@@ -736,7 +739,7 @@ contains one read-only sample ticket so you can try the API without a database.<
 <span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Ticket</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">tickets</span><span class="p">[</span><span class="nx">id</span><span class="p">]</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">ok</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">NewError</span><span class="p">(</span><span class="nx">http</span><span class="p">.</span><span class="nx">StatusNotFound</span><span class="p">,</span><span class="w"> </span><span class="s">"Ticket not found"</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrNotFound</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="nx">s</span><span class="p">.</span><span class="nx">logger</span><span class="p">.</span><span class="nx">InfoContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"Ticket retrieved"</span><span class="p">,</span><span class="w"> </span><span class="s">"ticket_id"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
@@ -754,7 +757,11 @@ contains one read-only sample ticket so you can try the API without a database.<
 <span class="w">        </span><span class="nx">Summary</span><span class="p">:</span><span class="w">     </span><span class="s">"Get a ticket"</span><span class="p">,</span>
 <span class="w">        </span><span class="nx">Errors</span><span class="p">:</span><span class="w">      </span><span class="p">[]</span><span class="kt">int</span><span class="p">{</span><span class="nx">http</span><span class="p">.</span><span class="nx">StatusNotFound</span><span class="p">},</span>
 <span class="w">    </span><span class="p">},</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="o">*</span><span class="nx">GetInput</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Ticket</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">service</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<span class="w">        </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">service</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrNotFound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">NotFound</span><span class="p">(</span><span class="s">"Ticket not found"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
 <span class="w">    </span><span class="p">})</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -830,7 +837,7 @@ See <a href="../logging/">logging</a> for recording additional business events.<
 </tr>
 <tr>
 <td>A public business failure</td>
-<td>Return <code>response.NewError(status, message)</code></td>
+<td>Return <code>response.NotFound(message)</code> or <code>response.NewError(status, message)</code></td>
 </tr>
 <tr>
 <td>Response headers or a custom body</td>
@@ -846,8 +853,51 @@ See <a href="../logging/">logging</a> for recording additional business events.<
 Creation responses use business code <code>201</code> and message <code>Created</code>. Other successful
 <code>Register</code> responses use code <code>0</code> and message <code>Success</code>.</p>
 <p>Business error codes default to the HTTP status. Set the returned error's <code>Code</code>
-and <code>Data</code> fields if clients need an application-specific code or public details.
-Huma errors use the same envelope and retain their HTTP status and explicit
+and <code>Data</code> fields if clients need an application-specific code or public details.</p>
+<p>Return domain errors from services and map them in HTTP handlers with <code>errors.Is</code>,
+as in the ticket example. These helpers return <code>*response.Error</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Helper</th>
+<th>HTTP status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>response.BadRequest(message)</code></td>
+<td>400</td>
+</tr>
+<tr>
+<td><code>response.Unauthorized(message)</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>response.Forbidden(message)</code></td>
+<td>403</td>
+</tr>
+<tr>
+<td><code>response.NotFound(message)</code></td>
+<td>404</td>
+</tr>
+<tr>
+<td><code>response.Conflict(message)</code></td>
+<td>409</td>
+</tr>
+<tr>
+<td><code>response.UnprocessableEntity(message)</code></td>
+<td>422</td>
+</tr>
+</tbody>
+</table>
+<p>An empty message uses the HTTP status text. Use <code>response.NewError(status, message)</code>
+for other statuses. For example, a handler can return HTTP 409 with business code 1001:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">Conflict</span><span class="p">(</span><span class="s">"Username already exists"</span><span class="p">)</span>
+<span class="nx">err</span><span class="p">.</span><span class="nx">Code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="nx">err</span><span class="p">.</span><span class="nx">Data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"field"</span><span class="p">:</span><span class="w"> </span><span class="s">"username"</span><span class="p">}</span>
+<span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+</code></pre></div>
+<p>Huma errors use the same envelope and retain their HTTP status and explicit
 message. Client error details appear in <code>data.errors</code>; without details, <code>data</code>
 is null. For 5xx errors, causes are logged instead of included in the response.
 Unexpected handler errors return a generic HTTP 500 response.</p>
@@ -919,6 +969,9 @@ HTML, CSV, or binary data. The bytes are sent as-is, without a JSON envelope.</p
 <span class="w">    </span><span class="p">},</span>
 <span class="p">},</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="o">*</span><span class="nx">GetInput</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">xmlOutput</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">service</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrNotFound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">NotFound</span><span class="p">(</span><span class="s">"Ticket not found"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
 <span class="w">    </span><span class="p">}</span>

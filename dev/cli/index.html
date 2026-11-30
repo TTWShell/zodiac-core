@@ -488,10 +488,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#choose-a-directory-or-dependency-version" class="md-nav__link">
+  <a href="#generation-options" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a directory or dependency version
+        Generation options
       
     </span>
   </a>
@@ -609,10 +609,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#choose-a-directory-or-dependency-version" class="md-nav__link">
+  <a href="#generation-options" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a directory or dependency version
+        Generation options
       
     </span>
   </a>
@@ -658,9 +658,10 @@ zodiac<span class="w"> </span>new<span class="w"> </span>myapp<span class="w"> <
 Go installs the executable into <code>GOBIN</code>, or <code>GOPATH/bin</code> when <code>GOBIN</code> is unset;
 include that directory in your <code>PATH</code>.</p>
 <p>A version-installed CLI records its own ZodiacCore version in the generated
-project's <code>go.mod</code>. Without release tags, Go may resolve <code>@latest</code> to a
+project's <code>go.mod</code>. To generate with an older core version, run the matching CLI
+version. Without release tags, Go may resolve <code>@latest</code> to a
 pseudo-version.</p>
-<h2 id="choose-a-directory-or-dependency-version">Choose a directory or dependency version</h2>
+<h2 id="generation-options">Generation options</h2>
 <div class="highlight"><pre><span></span><code>zodiac new &lt;name&gt; --module &lt;module-path&gt; [flags]
 </code></pre></div>
 <table>
@@ -680,12 +681,8 @@ pseudo-version.</p>
 <td>Write somewhere other than <code>./&lt;name&gt;</code></td>
 </tr>
 <tr>
-<td><code>--core-version</code></td>
-<td>Select a particular available ZodiacCore version for the application</td>
-</tr>
-<tr>
 <td><code>--core-path</code></td>
-<td>Set a local ZodiacCore module path using a <code>replace</code> directive</td>
+<td>Use a local ZodiacCore checkout (required when the CLI has no embedded version)</td>
 </tr>
 </tbody>
 </table>

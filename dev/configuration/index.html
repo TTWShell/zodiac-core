@@ -731,47 +731,43 @@ an installed service, you can use an absolute path:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>production<span class="w"> </span>./bin/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>/etc/myapp
 </code></pre></div>
 <h2 id="add-a-business-setting">Add a business setting</h2>
-<p>The ticket example needs a support team name. In <code>internal/config/config.go</code>,
-add <code>SupportConfig</code> and replace the existing <code>Config</code> declaration with:</p>
+<p>The ticket service uses <code>support.team</code>. In <code>internal/config/config.go</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">SupportConfig</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">Team</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`mapstructure:"team"`</span>
 <span class="p">}</span>
 
 <span class="kd">type</span><span class="w"> </span><span class="nx">Config</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">HTTP</span><span class="w">    </span><span class="nx">HTTPConfig</span><span class="w">         </span><span class="s">`mapstructure:"http"`</span>
-<span class="w">    </span><span class="nx">Support</span><span class="w"> </span><span class="nx">SupportConfig</span><span class="w">      </span><span class="s">`mapstructure:"support"`</span>
+<span class="w">    </span><span class="nx">HTTP</span><span class="w">    </span><span class="nx">HTTPConfig</span><span class="w">          </span><span class="s">`mapstructure:"http"`</span>
+<span class="w">    </span><span class="nx">CORS</span><span class="w">    </span><span class="nx">CORSConfig</span><span class="w">          </span><span class="s">`mapstructure:"cors"`</span>
 <span class="w">    </span><span class="nx">Env</span><span class="w">     </span><span class="nx">zconfig</span><span class="p">.</span><span class="nx">Environment</span><span class="w"> </span><span class="s">`mapstructure:"-"`</span>
+<span class="w">    </span><span class="nx">Support</span><span class="w"> </span><span class="nx">SupportConfig</span><span class="w">       </span><span class="s">`mapstructure:"support"`</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Keep the file's existing imports, <code>HTTPConfig</code>, and loading function.
-Append this setting to <code>config/app.yaml</code>, keeping the existing <code>http</code> settings:</p>
+<p>Set the default in the <code>support</code> section of <code>config/app.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">support</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">team</span><span class="p">:</span><span class="w"> </span><span class="s">"general"</span>
 </code></pre></div>
 <h2 id="allow-an-environment-override">Allow an environment override</h2>
-<p>In the same file's <code>Load</code> function, update <code>EnvBindings</code> to include the new key:</p>
+<p><code>Load</code> binds environment variables to configuration keys through <code>EnvBindings</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nx">EnvBindings</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span>
-<span class="w">    </span><span class="s">"http.addr"</span><span class="p">:</span><span class="w">    </span><span class="s">"MYAPP_HTTP_ADDR"</span><span class="p">,</span>
-<span class="w">    </span><span class="s">"support.team"</span><span class="p">:</span><span class="w"> </span><span class="s">"MYAPP_SUPPORT_TEAM"</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"http.addr"</span><span class="p">:</span><span class="w">            </span><span class="s">"MYAPP_HTTP_ADDR"</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"cors.allowed_origins"</span><span class="p">:</span><span class="w"> </span><span class="s">"MYAPP_CORS_ALLOWED_ORIGINS"</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"support.team"</span><span class="p">:</span><span class="w">         </span><span class="s">"MYAPP_SUPPORT_TEAM"</span><span class="p">,</span>
 <span class="p">},</span>
 </code></pre></div>
-<p>Restart with an override:</p>
+<p>Run the ticket service with <code>support.team</code> set to <code>priority</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span><span class="nv">MYAPP_SUPPORT_TEAM</span><span class="o">=</span>priority<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve
 </code></pre></div>
-<p>The effective team is now <code>priority</code>. An unbound environment variable does not
-change configuration; an empty binding value falls back to the file value.</p>
-<p><code>APPLICATION_ENVIRONMENT</code> is reserved for selecting which files to load. Do not
-use it as a business setting's environment binding.</p>
+<p>Only explicitly bound variables override file values. Empty variables fall back
+to the file value. <code>APPLICATION_ENVIRONMENT</code> is reserved for environment selection.</p>
 <h2 id="reject-invalid-settings-at-startup">Reject invalid settings at startup</h2>
-<p>Add this check inside the existing <code>(*Config).Validate</code> method, before its final
-<code>return nil</code>:</p>
+<p>In <code>(*Config).Validate</code>, require a team name:</p>
 <div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">Support</span><span class="p">.</span><span class="nx">Team</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"support.team is required"</span><span class="p">)</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Validation runs after file and environment values are decoded. An invalid
-configuration prevents the generated server from starting. Keep the existing
-HTTP checks.</p>
+<p>The loader calls <code>Validate</code> after decoding files and environment overrides.
+A validation error prevents the service from starting.</p>
 <h2 id="understand-overrides">Understand overrides</h2>
 <p>The effective value is determined in this order, with later values taking precedence:</p>
 <ol>
