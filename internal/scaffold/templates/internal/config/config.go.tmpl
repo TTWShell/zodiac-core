@@ -25,9 +25,15 @@ type HTTPConfig struct {
 	IdleTimeout       time.Duration `mapstructure:"idle_timeout"`
 }
 
+// CORSConfig enables cross-origin requests when allowed origins are configured.
+type CORSConfig struct {
+	AllowedOrigins []string `mapstructure:"allowed_origins"`
+}
+
 // Config holds the application's settings and resolved environment.
 type Config struct {
 	HTTP HTTPConfig `mapstructure:"http"`
+	CORS CORSConfig `mapstructure:"cors"`
 	Env  zconfig.Environment `mapstructure:"-"`
 }
 
@@ -43,6 +49,7 @@ func Load(options Options) (*Config, error) {
 		SearchPaths: []string{directory},
 		EnvBindings: map[string]string{
 			"http.addr": "{{envPrefix .Name}}_HTTP_ADDR",
+			"cors.allowed_origins": "{{envPrefix .Name}}_CORS_ALLOWED_ORIGINS",
 		},
 	}
 	source, err := zconfig.Read(loadOptions)
