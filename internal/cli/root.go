@@ -16,6 +16,6 @@ func newRootCommand() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	cmd.AddCommand(newProjectCommand())
+	cmd.AddCommand(newProjectCommand(builtCoreVersion()))
 	return cmd
 }

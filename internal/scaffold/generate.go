@@ -29,7 +29,7 @@ type Options struct {
 	Name        string
 	Module      string
 	Output      string
-	CoreVersion string
+	CoreVersion string // Version of the CLI that owns these templates.
 	CorePath    string
 }
 
@@ -97,7 +97,7 @@ func resolveCore(opts Options) (Options, error) {
 	}
 	if opts.CoreVersion == "" {
 		if opts.CorePath == "" {
-			return opts, errors.New("this development build has no published core version; use --core-path for a local checkout or --core-version for a published release")
+			return opts, errors.New("this development build has no published core version; use --core-path for a local checkout or install a versioned CLI")
 		}
 		opts.CoreVersion = "v0.0.0"
 	}
