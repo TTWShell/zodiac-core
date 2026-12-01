@@ -19,7 +19,7 @@ func TestNewCommandDefaultsToProjectName(t *testing.T) {
 	}
 	t.Chdir(t.TempDir())
 	var output bytes.Buffer
-	cmd := newRootCommand()
+	cmd := newRootCommand("")
 	cmd.SetOut(&output)
 	cmd.SetArgs([]string{"new", "demo-service", "--module", "example.com/demo-service", "--core-path", corePath})
 	if err := cmd.Execute(); err != nil {
@@ -36,9 +36,9 @@ func TestNewCommandDefaultsToProjectName(t *testing.T) {
 func TestNewCommandUsesCLIVersion(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "demo")
 	const version = "v0.2.1"
-	cmd := newProjectCommand(version)
+	cmd := newRootCommand(version)
 	cmd.SetOut(&bytes.Buffer{})
-	cmd.SetArgs([]string{"demo", "--module", "example.com/demo", "--output", dir})
+	cmd.SetArgs([]string{"new", "demo", "--module", "example.com/demo", "--output", dir})
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -69,6 +69,7 @@ func TestNewCommandRejectsInvalidArguments(t *testing.T) {
 		args []string
 		want string
 	}{
+		{[]string{"nosuch"}, `unknown command "nosuch" for "zodiac"`},
 		{[]string{"new", "--module", "example.com/demo"}, "accepts 1 arg(s)"},
 		{[]string{"new", "demo"}, `required flag(s) "module" not set`},
 		{[]string{"new", "demo", "extra", "--module", "example.com/demo"}, "accepts 1 arg(s)"},
@@ -78,7 +79,7 @@ func TestNewCommandRejectsInvalidArguments(t *testing.T) {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
 			dir := t.TempDir()
 			t.Chdir(dir)
-			cmd := newRootCommand()
+			cmd := newRootCommand("")
 			cmd.SetArgs(tc.args)
 			if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("expected %q error, got %v", tc.want, err)
