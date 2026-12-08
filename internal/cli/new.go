@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"runtime/debug"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -40,13 +39,6 @@ func newProjectCommand(coreVersion string) *cobra.Command {
 		panic(err)
 	}
 	return cmd
-}
-
-func builtCoreVersion() string {
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Path == scaffold.CoreModule && info.Main.Version != "(devel)" {
-		return info.Main.Version
-	}
-	return ""
 }
 
 func shellQuote(value string) string {

@@ -1,21 +1,35 @@
 // Package cli implements the Zodiac developer commands.
 package cli
 
-import "github.com/spf13/cobra"
+import (
+	"cmp"
+	"runtime/debug"
+
+	"github.com/spf13/cobra"
+
+	"github.com/TTWShell/zodiac-core/internal/scaffold"
+)
 
 // Execute runs the Zodiac developer CLI.
 func Execute() error {
-	return newRootCommand().Execute()
+	return newRootCommand(builtCoreVersion()).Execute()
 }
 
-func newRootCommand() *cobra.Command {
+func newRootCommand(coreVersion string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:           "zodiac",
 		Short:         "Create Go services with ZodiacCore conventions",
-		Args:          cobra.NoArgs,
+		Version:       cmp.Or(coreVersion, "(devel)"),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	cmd.AddCommand(newProjectCommand(builtCoreVersion()))
+	cmd.AddCommand(newProjectCommand(coreVersion))
 	return cmd
+}
+
+func builtCoreVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Path == scaffold.CoreModule && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return ""
 }
