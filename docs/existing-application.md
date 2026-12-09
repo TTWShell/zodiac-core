@@ -1,6 +1,6 @@
 # Use ZodiacCore in an existing application
 
-You can adopt configuration, logging, or HTTP helpers separately.
+You can adopt configuration, logging, caching, or HTTP helpers separately.
 
 From your application's Go module:
 
@@ -26,6 +26,11 @@ logger := logging.New("myapp", slog.LevelInfo)
 Import `log/slog` and `github.com/TTWShell/zodiac-core/logging`.
 See [logging](logging.md) to set the process default or use a different output.
 Neither package requires Fx or an HTTP server.
+
+## Cache an expensive read
+
+Reuse your application's go-redis client to [cache a database read](cache.md)
+and invalidate the record after a committed write.
 
 ## Add an HTTP API with chi and Huma
 

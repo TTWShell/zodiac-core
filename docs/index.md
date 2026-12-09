@@ -9,6 +9,7 @@ Build Go services with consistent configuration, API responses, and request logs
 | You are building a new service | [Create a project](getting-started.md), then [add a business endpoint](http.md) |
 | You already have a Go application | [Use ZodiacCore in an existing application](existing-application.md) |
 | You need to change a service setting | [Configure your application](configuration.md) |
+| You need to cache a database read across service replicas | [Cache a database read with Redis](cache.md) |
 | You need to find the logs for a request | [Write and correlate logs](logging.md) |
 
 A generated project uses Cobra for commands, Fx for dependency injection, and
