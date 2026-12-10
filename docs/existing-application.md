@@ -1,6 +1,6 @@
 # Use ZodiacCore in an existing application
 
-You can adopt configuration, logging, or HTTP helpers separately.
+You can adopt configuration, logging, caching, or HTTP helpers separately.
 
 From your application's Go module:
 
@@ -26,6 +26,33 @@ logger := logging.New("myapp", slog.LevelInfo)
 Import `log/slog` and `github.com/TTWShell/zodiac-core/logging`.
 See [logging](logging.md) to set the process default or use a different output.
 Neither package requires Fx or an HTTP server.
+
+## Cache an expensive read
+
+Create a typed cache with your go-redis client and a prefix shared by all service replicas:
+
+```go
+users, err := cache.New[*User](client, "users")
+```
+
+After checking the constructor error, read from your service with a TTL:
+
+```go
+user, err := users.Get(ctx, id, time.Minute, func(ctx context.Context) (*User, error) {
+    return repo.Find(ctx, id)
+})
+```
+
+Call `users.Delete(ctx, id)` after committing a change to the user. Deletion
+also prevents an earlier read from writing its old result back to Redis.
+
+On a cold key, one process loads the value and the others wait for notification.
+The loader receives the caller's context, with the TTL as an upper bound.
+Canceling the owner releases its lease when the loader returns. If the process
+exits, another process can take over once the lease expires (at most 10 seconds).
+Only the lease holder calls the loader. Redis and JSON errors reach the caller.
+If writing a loaded value to Redis fails, `Get` returns both the value and
+the Redis error. Redis must allow scripting and Pub/Sub for the cache keys.
 
 ## Add an HTTP API with chi and Huma
 
