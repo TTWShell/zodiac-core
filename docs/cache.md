@@ -1,124 +1,215 @@
 # Cache a database read with Redis
 
-Use `github.com/TTWShell/zodiac-core/cache` in the service that reads and
-writes the record. The examples assume a user repository with `Find` and
-`Rename` methods. The Redis connection must allow Lua scripting.
+Use `cache` to avoid repeating the same database query across requests and
+service replicas. Put the lookup behind one method, such as
+`service.GetUser(ctx, "tenant-a:alice")`. Handlers and background jobs call
+that method so the database query and cache lifetime stay in one place.
+
+Your application needs Redis for these reads. If Redis cannot be read,
+`Get` returns an error without falling back to the database.
+
+## Choose a key that callers can share
+
+The Redis database, prefix, and key together identify a cache entry.
+**Share an entry only when every caller can use the same result.**
+The loader is the function you pass to `Get` to query the database. A cache
+hit skips it, and another caller's loader can handle a miss. If several
+methods share an entry, their loaders must perform equivalent lookups.
+
+Check permissions on every request outside the loader. If a public profile
+and an admin view contain different fields, give them separate prefixes or
+cache a common record and filter it for each caller.
+
+Use the same Redis database and prefix on every replica. For a username
+that is unique within a tenant, include both parts in the key.
+
+| Key component | Example | Format |
+|---|---|---|
+| Prefix passed to `cache.New` | `myapp-users` | Nonempty string without `:` |
+| Key passed to `Get` and `Delete` | `tenant-a:alice` | Nonempty string, may contain `:` |
+| Redis key built by the cache | `zodiac_cache:myapp-users:tenant-a:alice` | `zodiac_cache:<prefix>:<key>` |
+
+If tenant names or usernames can contain `:`, encode each part before
+joining them to avoid collisions. The same Redis key holds the cached user,
+a missing-record marker, or a temporary lease while a caller loads the user.
 
 ## Create the cache at startup
 
-Reuse your application's `*redis.Client` or `*redis.ClusterClient` from
-`github.com/redis/go-redis/v9`. The application owns the client and closes it
-at shutdown. Use primary reads so that a completed invalidation is visible
-to the next request. `New` rejects a Cluster client with `ReadOnly` enabled,
-including clients configured with `RouteByLatency` or `RouteRandomly`.
+Use ZodiacCore v0.5.0 or later and a Redis server that allows Lua scripts.
+Reuse your application's `*redis.Client` or `*redis.ClusterClient` and close
+it at shutdown. Read from the primary so subsequent reads see invalidations.
+`cache.New` rejects Redis Cluster clients with `ReadOnly` enabled, including
+those using `RouteByLatency` or `RouteRandomly`.
 
-Set `ContextTimeoutEnabled: true` on the Redis client to apply context
-deadlines to socket operations. Choose connection and I/O timeouts that fit
-your request budget.
+The following snippets form one Go file. Adapt `User` and `Repository` to
+your application. Run `go mod tidy` after adding the imports.
 
 ```go
-users, err := cache.New[*User](client, "myapp-users",
-    cache.WithLoadTimeout(2*time.Second),
-    cache.WithNotFound(ErrNotFound, 15*time.Second),
-    cache.WithLogger(logger),
+package users
+
+import (
+    "context"
+    "errors"
+    "fmt"
+    "log/slog"
+    "time"
+
+    "github.com/redis/go-redis/v9"
+
+    "github.com/TTWShell/zodiac-core/cache"
 )
-if err != nil {
-    return err
+
+var ErrNotFound = errors.New("user not found")
+
+type User struct {
+    DisplayName string `json:"display_name"`
+}
+
+type Repository interface {
+    Find(ctx context.Context, key string) (*User, error)
+    SetDisplayName(ctx context.Context, key, name string) error
+}
+
+type Service struct {
+    repo  Repository
+    users *cache.Cache[*User]
+}
+
+func NewService(repo Repository, client redis.UniversalClient, logger *slog.Logger) (*Service, error) {
+    users, err := cache.New[*User](client, "myapp-users",
+        cache.WithLoadTimeout(2*time.Second),
+        cache.WithNotFound(ErrNotFound, 15*time.Second),
+        cache.WithLogger(logger),
+    )
+    if err != nil {
+        return nil, err
+    }
+    return &Service{repo: repo, users: users}, nil
 }
 ```
 
-Pass `users` to the service and store it as `s.users` of type
-`*cache.Cache[*User]`. Use the same Redis database and prefix on every replica.
-Choose a distinct prefix for each kind of cached data, and version the prefix
-(for example `myapp-users-v2`) when making breaking changes to the JSON shape.
-A prefix must be nonempty and cannot contain `:`. Include all dimensions that
-affect the result in the key, such as tenant ID when record IDs are tenant-local.
-Each caller gets its own JSON-decoded copy, including the caller that loaded
-the record. Choose a type that preserves the required fields through a JSON
-round trip.
+Create the service once and reuse it across requests. Each caller receives
+its own JSON-decoded copy, even on the first load. Choose a type whose
+required fields survive a JSON round trip. If the JSON format changes
+incompatibly, use a new prefix such as `myapp-users-v2`.
 
-## Configure expiration and timeouts
-
-- `cache.WithLoadTimeout(d)` limits a shared database read and JSON encoding
-  (default `30s`). On expiry, callers still waiting on that load in the same
-  `Cache` instance receive `context.DeadlineExceeded`. The cache stops renewing
-  the lease, attempts to release it and discards any late result. The loader
-  must honor its context to stop the underlying work.
-- `cache.WithNotFound(target, ttl)` caches a short negative entry when the
-  loader returns an error matching `target` via `errors.Is`.
-- `cache.WithTTLJitter(ratio)` reduces positive and negative entry lifetimes
-  by a random fraction (default up to 10%). TTLs are measured in whole
-  milliseconds. Set the ratio to zero to disable jitter.
-- `cache.WithLeaseTTL(d)` sets how long an in-flight Redis lease stays valid
-  without heartbeat renewal if a replica crashes (default `5s`).
-- `cache.WithLogger(logger)` logs non-fatal degradation events such as Redis
-  write failures, corrupted entries, and lease cleanup errors.
-
-## Read by ID
+## Read by string key
 
 ```go
-func (s *Service) Get(ctx context.Context, id int64) (*User, error) {
-    key := strconv.FormatInt(id, 10)
-    return s.users.Get(ctx, key, time.Minute, func(ctx context.Context) (*User, error) {
-        return s.repo.Find(ctx, id)
+func (s *Service) GetUser(ctx context.Context, key string) (*User, error) {
+    return s.users.Get(ctx, key, time.Minute, func(loadCtx context.Context) (*User, error) {
+        return s.repo.Find(loadCtx, key)
     })
 }
 ```
 
-The TTL passed to `Get` controls how long the value stays cached. Give the
-request its own deadline to bound the caller's wait, including time spent
-waiting for another replica.
+On a miss, `Get` acquires a renewable lease before calling `Find`. The
+one-minute TTL starts when Redis stores the user. With default jitter, the
+entry expires after 54 to 60 seconds. A hit leaves the expiry unchanged,
+even if the caller passes a different TTL.
 
-Each read checks Redis first. Within one `Cache` instance, callers that join
-the same load share its result or error and can cancel independently. The
-loader keeps running while local callers still need it, up to the load timeout.
-Pass the callback's context to the database and avoid capturing resources that
-close when the initiating request returns.
+Pass `loadCtx` to the database. A shared load can outlive the request that
+started it, so avoid capturing that request's transaction or other resources
+that close when the request ends.
 
-Other replicas poll Redis for a cached value or a negative entry. They do
-not receive the loader's errors or timeouts. If the lease is released or
-expires without a cached result, a waiting replica can acquire a new lease
-and query the database again.
+### Handle a missing user
 
-Redis read errors fail closed and reach the caller instead of bypassing the
-lease and flooding the database. If the database read succeeds but writing to
-Redis fails, `Get` logs a warning (when a logger is configured) and still
-returns the loaded value. Corrupted JSON entries are deleted and reloaded once.
+Have `Find` return `ErrNotFound` for a missing user. Callers can use
+`errors.Is(err, ErrNotFound)` for both the initial read and later hits.
 
-Returning `nil, nil` caches JSON `null`. To cache a missing record for a
-shorter TTL, return a domain error such as `ErrNotFound` and configure
-`cache.WithNotFound`. Without this option, a later request retries the lookup.
+| What `Find` returns | What `GetUser` returns | What Redis caches in this example |
+|---|---|---|
+| A user and `nil` | A copy of the user and `nil` | The user for up to one minute |
+| An error matching `ErrNotFound` via `errors.Is` | `nil, ErrNotFound`, even if the loader wrapped it | A missing-record marker for up to 15 seconds |
+| `nil, nil` | `nil, nil` | JSON `null` for up to one minute |
+| Any other repository error | `nil` and the original error | Nothing |
 
-Keep the same negative caching policy on every replica sharing a prefix,
-including during rolling deployments. Use the same missing-record error and
-TTL everywhere, or omit `WithNotFound` everywhere. A replica without the
-option treats a negative entry as corrupt JSON and deletes it.
+If you omit `WithNotFound`, `ErrNotFound` is an ordinary uncached error.
+Use the same target and TTL on every replica or omit the option everywhere,
+including during rolling deployments. A replica without this option treats
+a marker as invalid JSON.
 
 ## Invalidate after a committed write
 
-Use the same key for invalidation. Here `repo.Rename` returns success after
-the database commit.
+After the database commits, call `Delete` for each affected key in every
+prefix that caches the changed data. Here `repo.SetDisplayName` returns
+success only after commit. The username stays the same, so the service
+invalidates just the key it read.
 
 ```go
-func (s *Service) Rename(ctx context.Context, id int64, name string) error {
-    if err := s.repo.Rename(ctx, id, name); err != nil {
+func (s *Service) SetDisplayName(ctx context.Context, key, name string) error {
+    if err := s.repo.SetDisplayName(ctx, key, name); err != nil {
         return err
     }
     invalidateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
     defer cancel()
-    if err := s.users.Delete(invalidateCtx, strconv.FormatInt(id, 10)); err != nil {
-        return fmt.Errorf("user %d updated, cache invalidation failed: %w", id, err)
+    if err := s.users.Delete(invalidateCtx, key); err != nil {
+        return fmt.Errorf("user %q updated, cache invalidation failed: %w", key, err)
     }
     return nil
 }
 ```
 
-The separate deadline lets invalidation finish if the HTTP client disconnects
-after the commit. A successful `Delete` removes the Redis value or lease.
-Readers that already observed the old lease may still receive the old result.
-They cannot write it back, and new reads on any replica cannot join that load.
-Invalidate after creating a record too if missing records can be cached.
+The separate deadline lets `Delete` run even if the client disconnects.
+If invalidation fails, the write has already committed and stale data may
+remain until expiry. Retry `Delete` for the affected key.
 
-If invalidation fails, the database change is already
-committed and a cached value may remain until it expires. Retry `Delete` for
-that key if the application needs earlier invalidation.
+- After creating a user, clear any cached missing result for the new key.
+- After deleting a user, clear the old key.
+- If the username changes from `alice` to `bob`, delete both
+  `tenant-a:alice` and `tenant-a:bob`. The old key may hold the user and
+  the new key may hold a missing-record marker.
+
+A successful `Delete` removes the cached entry or lease. Readers already
+waiting on the old load may still receive its result. That load cannot
+repopulate the key, and new reads on any replica cannot join it.
+
+## Check that caching works
+
+Choose two uncached keys, one for an existing user and one for a missing
+user. Count calls to `repo.Find` with Redis available.
+
+1. Call `service.GetUser(ctx, "tenant-a:alice")` twice before expiry. Expect
+   one database lookup, even if a second replica handles the second call.
+2. Call `service.SetDisplayName(ctx, "tenant-a:alice", "Alicia")`. After it
+   succeeds, the next read should query the database and return `Alicia`.
+3. Read a missing username twice within 10 seconds. Both calls should
+   return `ErrNotFound` with only one lookup for that name.
+
+## Set timeouts and expiration
+
+Give the request context a deadline to bound how long the caller waits,
+including time spent waiting for another replica. Set
+`ContextTimeoutEnabled: true` on the Redis client to apply context deadlines
+to socket operations. Choose connection and I/O timeouts that fit the request.
+
+| Setting | Default | What it controls |
+|---|---|---|
+| `Get` TTL | Required | Lifetime of a newly cached value, at least 1 ms |
+| `WithNotFound(target, ttl)` | Disabled | Lifetime of a missing-record marker, at least 1 ms. Supply a non-nil target error |
+| `WithTTLJitter(ratio)` | `0.1` | Randomly shortens both lifetimes by up to the given fraction, in whole milliseconds. Use `0` to disable it. Valid range is `[0, 1)` |
+| `WithLoadTimeout(d)` | `30s` | Time for one shared database read and JSON encoding. Must be positive |
+| `WithLeaseTTL(d)` | `5s` | How long a lease survives without renewal, at least 3 ms |
+
+## Handle concurrent requests and failures
+
+Within one `Cache` instance, callers that join the same load share its
+result or error. Each can cancel independently. When the last local caller
+leaves, the cache cancels the loader's context. On a load timeout, remaining
+local callers receive `context.DeadlineExceeded`. The cache stops renewing
+the lease, attempts to release it, and discards late results. The loader
+must honor its context to stop the underlying work.
+
+Other replicas poll Redis for the result. If the lease expires or is
+released without a cached result, a waiting replica can acquire a new lease
+and run its own loader. It does not receive the original loader's error or
+timeout. Keep the loader safe to run more than once.
+
+| Failure | What the caller sees |
+|---|---|
+| Redis read or lease acquisition fails | `Get` returns the error without querying the database |
+| Redis fails to store a successfully loaded value | `Get` still returns the loaded value |
+| JSON decoding fails | `Get` removes the entry only if unchanged and retries the read once. A cleanup error or a second decoding error reaches the caller |
+
+Pass `cache.WithLogger(logger)` to log Redis write failures, invalid entries,
+and lease renewal or cleanup errors. Logging is off by default.
