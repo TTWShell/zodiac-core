@@ -407,6 +407,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cache-an-expensive-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache an expensive read
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#add-an-http-api-with-chi-and-huma" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -451,6 +462,33 @@
     
   
     Configure your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache a database read with Redis
   
 
     
@@ -609,6 +647,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cache-an-expensive-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache an expensive read
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#add-an-http-api-with-chi-and-huma" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -648,7 +697,7 @@
 
 
 <h1 id="use-zodiaccore-in-an-existing-application">Use ZodiacCore in an existing application</h1>
-<p>You can adopt configuration, logging, or HTTP helpers separately.</p>
+<p>You can adopt configuration, logging, caching, or HTTP helpers separately.</p>
 <p>From your application's Go module:</p>
 <div class="highlight"><pre><span></span><code>go<span class="w"> </span>get<span class="w"> </span>github.com/TTWShell/zodiac-core@latest
 </code></pre></div>
@@ -664,6 +713,9 @@ constructors:</p>
 <p>Import <code>log/slog</code> and <code>github.com/TTWShell/zodiac-core/logging</code>.
 See <a href="../logging/">logging</a> to set the process default or use a different output.
 Neither package requires Fx or an HTTP server.</p>
+<h2 id="cache-an-expensive-read">Cache an expensive read</h2>
+<p>Reuse your application's go-redis client to <a href="../cache/">cache a database read</a>
+and invalidate the record after a committed write.</p>
 <h2 id="add-an-http-api-with-chi-and-huma">Add an HTTP API with chi and Huma</h2>
 <p>Create <code>internal/httpapi/http.go</code> to provide a handler for your existing server:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">httpapi</span>
