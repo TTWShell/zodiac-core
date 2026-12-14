@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
+### Added
+
+- The `cache` package provides a typed Redis cache for database reads. `Get` uses renewable leases to coordinate concurrent misses for the same key across service replicas. A successful `Delete` prevents an older load from restoring the invalidated entry.
+- `zodiac --version` prints the CLI version or `(devel)` when the build has no embedded version.
+
+### Fixed
+
+- The `zodiac` CLI and newly generated services now reject unknown commands.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added
@@ -77,7 +88,8 @@ Initial release. Requires Go 1.26.0 or newer.
 - JSON logging uses `slog` with configurable levels and request and service metadata.
 - Usage guides, versioned documentation, and CI checks cover the library and generated services across Go 1.26 and 1.27.
 
-[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/TTWShell/zodiac-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/TTWShell/zodiac-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/TTWShell/zodiac-core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/TTWShell/zodiac-core/compare/v0.2.0...v0.2.1
