@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
+### Added
+
+- `httpclient.New` returns a standard `*http.Client` that propagates `X-Request-ID` from the request context and uses a 30-second timeout by default.
+- `httpclient.DoChecked` logs sanitized warnings and distinguishes rejected requests (HTTP 400 and 422) from other upstream failures.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
@@ -88,7 +95,8 @@ Initial release. Requires Go 1.26.0 or newer.
 - JSON logging uses `slog` with configurable levels and request and service metadata.
 - Usage guides, versioned documentation, and CI checks cover the library and generated services across Go 1.26 and 1.27.
 
-[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/TTWShell/zodiac-core/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/TTWShell/zodiac-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/TTWShell/zodiac-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/TTWShell/zodiac-core/compare/v0.2.1...v0.3.0
