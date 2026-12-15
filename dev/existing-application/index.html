@@ -418,6 +418,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#call-an-upstream-http-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Call an upstream HTTP service
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#add-an-http-api-with-chi-and-huma" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -489,6 +500,33 @@
     
   
     Cache a database read with Redis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../httpclient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Call an upstream HTTP service
   
 
     
@@ -658,6 +696,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#call-an-upstream-http-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Call an upstream HTTP service
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#add-an-http-api-with-chi-and-huma" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -716,6 +765,9 @@ Neither package requires Fx or an HTTP server.</p>
 <h2 id="cache-an-expensive-read">Cache an expensive read</h2>
 <p>Reuse your application's go-redis client to <a href="../cache/">cache a database read</a>
 and invalidate the record after a committed write.</p>
+<h2 id="call-an-upstream-http-service">Call an upstream HTTP service</h2>
+<p>Use <code>github.com/TTWShell/zodiac-core/httpclient</code> to <a href="../httpclient/">call an upstream HTTP service</a>
+with <code>X-Request-ID</code> propagation, a default timeout, and classified upstream errors.</p>
 <h2 id="add-an-http-api-with-chi-and-huma">Add an HTTP API with chi and Huma</h2>
 <p>Create <code>internal/httpapi/http.go</code> to provide a handler for your existing server:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">httpapi</span>
