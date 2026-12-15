@@ -32,6 +32,11 @@ Neither package requires Fx or an HTTP server.
 Reuse your application's go-redis client to [cache a database read](cache.md)
 and invalidate the record after a committed write.
 
+## Call an upstream HTTP service
+
+Use `github.com/TTWShell/zodiac-core/httpclient` to [call an upstream HTTP service](httpclient.md)
+with `X-Request-ID` propagation, a default timeout, and classified upstream errors.
+
 ## Add an HTTP API with chi and Huma
 
 Create `internal/httpapi/http.go` to provide a handler for your existing server:

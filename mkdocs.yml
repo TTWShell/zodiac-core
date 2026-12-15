@@ -34,6 +34,7 @@ nav:
   - Existing applications: existing-application.md
   - Configure your application: configuration.md
   - Cache a database read with Redis: cache.md
+  - Call an upstream HTTP service: httpclient.md
   - Write and correlate logs: logging.md
   - CLI installation and options: cli.md
   - Changelog: changelog.md
