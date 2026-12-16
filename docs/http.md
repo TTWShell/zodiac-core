@@ -183,6 +183,81 @@ the handler input. The default is page 1 with 20 items, up to 100 per page.
 Return `pagination.NewPage(items, total, *input)` with the count of all matching
 records.
 
+For GORM queries, import `github.com/TTWShell/zodiac-core/pagination/gorm`
+as `gormpage`. The generated `GET /users` endpoint uses a stable order by ID.
+
+```go
+query := s.db.WithContext(ctx).Model(&User{}).Order("id ASC")
+page, err := gormpage.Paginate[User](query, params)
+```
+
+Apply all business and access filters to the query first. `Paginate` replaces
+existing limits and offsets, runs GORM's `Count`, and skips `Find` for empty
+or out-of-range pages. GORM runs pending scopes separately for each statement.
+Use scopes only for repeatable filters on the supplied `db`. Returning another
+query can discard earlier access filters. Setting order, limit or offset in a
+scope can override the requested sort or page.
+
+`Paginate` counts and pages each joined row. If a user matches two orders,
+that user appears twice and contributes two rows to `total`.
+
+To extend a list endpoint with dynamic sorting, embed `pagination.SortParams`
+in the handler input.
+
+```go
+type ListUsersInput struct {
+    pagination.Params
+    pagination.SortParams
+}
+```
+
+Clients pass repeated `sort` query parameters such as
+`GET /users?page=1&size=20&sort=name:asc&sort=created_at:desc`. In the service,
+map public fields to columns and include a unique tie-breaker.
+
+```go
+allowed := map[string]string{
+    "id":         "id",
+    "name":       "name",
+    "created_at": "created_at",
+}
+
+query := s.db.WithContext(ctx).Model(&User{})
+query, err := gormpage.ApplySort(query, input.Sort, allowed,
+    pagination.SortField{Field: "id", Direction: pagination.SortAsc},
+)
+if err != nil {
+    return pagination.Page[User]{}, err
+}
+return gormpage.Paginate[User](query, input.Params)
+```
+
+`ApplySort` only builds the query. It replaces existing ordering with the
+requested fields followed by any missing defaults. With neither, it keeps
+the existing order. Map `pagination.ErrInvalidSort` to HTTP 400 in the handler
+with `errors.Is(err, pagination.ErrInvalidSort)`.
+
+Both helpers check the query as supplied, before GORM runs pending scopes.
+They reject direct `db.Raw` queries. `Paginate` also returns
+`gormpage.ErrUnsupportedQuery` for explicit selections, grouping,
+distinct results, preloads and row locks. For these lists, count the intended
+results in your repository. Once you have the count and an ordered query, use
+`params.Offset(total)` to fetch the page.
+
+```go
+var items []User
+offset, inRange, err := params.Offset(total)
+if err != nil {
+    return pagination.Page[User]{}, err
+}
+if inRange {
+    if err := query.Limit(params.Size).Offset(offset).Find(&items).Error; err != nil {
+        return pagination.Page[User]{}, err
+    }
+}
+return pagination.NewPage(items, total, params), nil
+```
+
 For cursor pagination, embed `pagination.SizeParams` in the input and declare
 the `cursor` query parameter as a string token or an `int64` sequence number.
 When reading messages in descending sequence order, fetch up to `size + 1`

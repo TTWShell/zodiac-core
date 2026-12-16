@@ -5,12 +5,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"math"
 
 	"gorm.io/gorm"
 
 	"github.com/TTWShell/zodiac-core/model"
 	"github.com/TTWShell/zodiac-core/pagination"
+	gormpage "github.com/TTWShell/zodiac-core/pagination/gorm"
 )
 
 var ErrNotFound = errors.New("user not found")
@@ -50,20 +50,8 @@ func (s *Service) Get(ctx context.Context, id int64) (*User, error) {
 }
 
 func (s *Service) List(ctx context.Context, params pagination.Params) (pagination.Page[User], error) {
-	page := pagination.NewPage[User](nil, 0, params)
-	query := s.db.WithContext(ctx).Model(&User{})
-	if err := query.Count(&page.Total).Error; err != nil {
-		return page, err
-	}
-	if params.Page-1 > math.MaxInt/params.Size {
-		// On 32-bit systems a PostgreSQL row offset can exceed GORM's int.
-		if int64(params.Page-1) > (page.Total-1)/int64(params.Size) {
-			return page, nil
-		}
-		return page, errors.New("page offset exceeds the supported integer range")
-	}
-	offset := (params.Page - 1) * params.Size
-	err := query.Order("id ASC").Limit(params.Size).Offset(offset).Find(&page.Items).Error
+	query := s.db.WithContext(ctx).Model(&User{}).Order("id ASC")
+	page, err := gormpage.Paginate[User](query, params)
 	for i := range page.Items {
 		page.Items[i].useUTC()
 	}
