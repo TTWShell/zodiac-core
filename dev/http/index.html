@@ -383,6 +383,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Paginate a list">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#page-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page numbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cursor-pagination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cursor pagination
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#raw-sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Raw SQL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamic-sorting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic sorting
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -726,6 +776,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Paginate a list">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#page-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page numbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cursor-pagination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cursor pagination
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#raw-sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Raw SQL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamic-sorting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic sorting
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -895,30 +995,106 @@ options:</p>
 <code>request_id</code>. Compare the latter with the response's <code>X-Request-ID</code> header.
 See <a href="../logging/">logging</a> for recording additional business events.</p>
 <h2 id="paginate-a-list">Paginate a list</h2>
+<p>Use <a href="#page-numbers">page numbers</a> when clients need a total or want to jump
+to a specific page. Use <a href="#cursor-pagination">cursor pagination</a> for feeds
+and other lists that clients read in sequence.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="s">"github.com/TTWShell/zodiac-core/pagination"</span>
+<span class="w">    </span><span class="nx">gormpage</span><span class="w"> </span><span class="s">"github.com/TTWShell/zodiac-core/pagination/gorm"</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>For either style, apply access filters and choose a stable order. Leave
+pagination to the helper. If you use GORM scopes, apply repeatable filters
+to the supplied <code>db</code> and return that query.</p>
+<h3 id="page-numbers">Page numbers</h3>
 <p>Request the first page of users from the generated service.</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s1">'http://127.0.0.1:8080/users?page=1&amp;size=20'</span>
 </code></pre></div>
 <p>An empty <code>users</code> table returns this page.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"data"</span><span class="p">:{</span><span class="nt">"items"</span><span class="p">:[],</span><span class="nt">"total"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"page"</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span><span class="nt">"size"</span><span class="p">:</span><span class="mi">20</span><span class="p">},</span><span class="nt">"message"</span><span class="p">:</span><span class="s2">"Success"</span><span class="p">}</span>
 </code></pre></div>
-<p>Use <code>pagination.Params</code> from <code>github.com/TTWShell/zodiac-core/pagination</code> as
-the handler input. The default is page 1 with 20 items, up to 100 per page.
-Return <code>pagination.NewPage(items, total, *input)</code> with the count of all matching
-records.</p>
-<p>For cursor pagination, embed <code>pagination.SizeParams</code> in the input and declare
-the <code>cursor</code> query parameter as a string token or an <code>int64</code> sequence number.
-When reading messages in descending sequence order, fetch up to <code>size + 1</code>
-matching rows and build a <code>pagination.CursorPage[Message, int64]</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">next</span><span class="w"> </span><span class="o">*</span><span class="kt">int64</span>
-<span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">messages</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">messages</span><span class="p">[:</span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="p">]</span>
-<span class="w">    </span><span class="nx">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">messages</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nx">messages</span><span class="p">)</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="nx">Seq</span>
+<p>Use <code>pagination.Params</code> as the handler input and pass it to your service.
+The default is page 1 with 20 items, up to 100 per page.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">List</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">Params</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">pagination</span><span class="p">.</span><span class="nx">Page</span><span class="p">[</span><span class="nx">User</span><span class="p">],</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">query</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">WithContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">).</span><span class="nx">Model</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">User</span><span class="p">{}).</span><span class="nx">Order</span><span class="p">(</span><span class="s">"id ASC"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">gormpage</span><span class="p">.</span><span class="nx">Paginate</span><span class="p">[</span><span class="nx">User</span><span class="p">](</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">params</span><span class="p">)</span>
 <span class="p">}</span>
-<span class="k">return</span><span class="w"> </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">NewCursorPage</span><span class="p">(</span><span class="nx">messages</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">),</span><span class="w"> </span><span class="kc">nil</span>
 </code></pre></div>
-<p>Clients omit <code>cursor</code> on the first request. On subsequent requests they pass
-<code>next_cursor</code> as <code>cursor</code>; the message query selects sequences below it.
-The last page has <code>next_cursor: null</code> and <code>has_more: false</code>.</p>
+<p><code>total</code> is the number of matching result rows across all pages. For a grouped
+query, it is the number of matching groups. A page beyond the end of the
+list returns <code>items: []</code>. If <code>total</code> and <code>items</code> must reflect the same snapshot,
+pass a query built on a transaction with the appropriate isolation level.</p>
+<h3 id="cursor-pagination">Cursor pagination</h3>
+<p>Embed <code>pagination.SizeParams</code> and add a <code>cursor</code> parameter. This example uses
+messages with a unique positive sequence number per channel.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">ListMessagesInput</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">SizeParams</span>
+<span class="w">    </span><span class="nx">Cursor</span><span class="w"> </span><span class="kt">int64</span><span class="w"> </span><span class="s">`query:"cursor" minimum:"1"`</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Keep the same filters and order on every request. For newest messages first,
+select sequence numbers below the supplied cursor. Pass a function that
+returns a message's sequence number.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">query</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">WithContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">).</span><span class="nx">Model</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">Message</span><span class="p">{}).</span>
+<span class="w">    </span><span class="nx">Where</span><span class="p">(</span><span class="s">"channel_id = ?"</span><span class="p">,</span><span class="w"> </span><span class="nx">channelID</span><span class="p">).</span>
+<span class="w">    </span><span class="nx">Order</span><span class="p">(</span><span class="s">"seq DESC"</span><span class="p">)</span>
+<span class="k">if</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Cursor</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">Where</span><span class="p">(</span><span class="s">"seq &lt; ?"</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Cursor</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="k">return</span><span class="w"> </span><span class="nx">gormpage</span><span class="p">.</span><span class="nx">PaginateCursor</span><span class="p">(</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Size</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="nx">Message</span><span class="p">)</span><span class="w"> </span><span class="kt">int64</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Seq</span>
+<span class="p">})</span>
+</code></pre></div>
+<ol>
+<li>Start with <code>GET /messages?size=20</code>, omitting <code>cursor</code>.</li>
+<li>While <code>data.has_more</code> is <code>true</code>, pass <code>data.next_cursor</code> as <code>cursor</code> on the
+   next request. For example, if the cursor is <code>81</code>, request
+   <code>GET /messages?size=20&amp;cursor=81</code>.</li>
+<li>Stop when <code>data.has_more</code> is <code>false</code>. The final <code>data.next_cursor</code> is <code>null</code>.</li>
+</ol>
+<p>If several rows can share the same sort value, add a unique tie-breaker.
+For <code>created_at DESC, id DESC</code>, encode both values in a string cursor. Decode
+it on the next request and apply <code>Where("(created_at, id) &lt; (?, ?)", createdAt, id)</code>.</p>
+<h3 id="raw-sql">Raw SQL</h3>
+<p>Pass <code>db.Raw(...)</code> to either pagination helper with a single read-only
+<code>SELECT</code> or <code>WITH ... SELECT</code>. Include the filters, ordering and any cursor
+condition in the SQL. Leave out pagination and row locks.</p>
+<p><code>Paginate</code> counts raw SQL by wrapping it as-is in <code>SELECT COUNT(*)</code>, so an
+<code>ORDER BY</code> in raw SQL also runs during counting. For large result sets, prefer
+<code>PaginateCursor</code>, or run a separate count query without <code>ORDER BY</code> and use
+<code>params.Offset(total)</code> to fetch the page.</p>
+<h3 id="dynamic-sorting">Dynamic sorting</h3>
+<p>To extend a list endpoint with dynamic sorting, embed <code>pagination.SortParams</code>
+in the handler input.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">ListUsersInput</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">Params</span>
+<span class="w">    </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">SortParams</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Clients pass repeated <code>sort</code> query parameters such as
+<code>GET /users?page=1&amp;size=20&amp;sort=name:asc&amp;sort=created_at:desc</code>. In the service,
+map public fields to columns and include a unique tie-breaker.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">allowed</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span>
+<span class="w">    </span><span class="s">"id"</span><span class="p">:</span><span class="w">         </span><span class="s">"id"</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"name"</span><span class="p">:</span><span class="w">       </span><span class="s">"name"</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s">"created_at"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="nx">query</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">db</span><span class="p">.</span><span class="nx">WithContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">).</span><span class="nx">Model</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">User</span><span class="p">{})</span>
+<span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">gormpage</span><span class="p">.</span><span class="nx">ApplySort</span><span class="p">(</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Sort</span><span class="p">,</span><span class="w"> </span><span class="nx">allowed</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">SortField</span><span class="p">{</span><span class="nx">Field</span><span class="p">:</span><span class="w"> </span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">Direction</span><span class="p">:</span><span class="w"> </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">SortAsc</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">pagination</span><span class="p">.</span><span class="nx">Page</span><span class="p">[</span><span class="nx">User</span><span class="p">]{},</span><span class="w"> </span><span class="nx">err</span>
+<span class="p">}</span>
+<span class="k">return</span><span class="w"> </span><span class="nx">gormpage</span><span class="p">.</span><span class="nx">Paginate</span><span class="p">[</span><span class="nx">User</span><span class="p">](</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">Params</span><span class="p">)</span>
+</code></pre></div>
+<p>Prefer <code>sort=name:asc</code> and <code>sort=name:desc</code> for new endpoints, repeating
+<code>sort</code> for multi-column ordering. Omitting the direction (<code>sort=name</code>) sorts
+ascending, and <code>-field</code> (such as <code>sort=-name</code>) is also accepted as descending
+shorthand. In this example, <code>sort=name</code> orders users by name and then by ID.
+In the handler, map <code>errors.Is(err, pagination.ErrInvalidSort)</code> to HTTP 400.
+Use <code>ApplySort</code> with GORM queries only. For <code>db.Raw</code>, specify the order in SQL.</p>
 <h2 id="return-other-results">Return other results</h2>
 <table>
 <thead>
