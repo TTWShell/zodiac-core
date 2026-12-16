@@ -121,7 +121,7 @@ func TestPaginatePostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	check := func(query *gorm.DB, number int, total int64, ids ...int) {
+	check := func(t *testing.T, query *gorm.DB, number int, total int64, ids ...int) {
 		t.Helper()
 		page, err := gormpage.Paginate[pageUser](query, params(number, 2))
 		if err != nil {
@@ -145,11 +145,11 @@ func TestPaginatePostgres(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		check(sorted, 1, 4, 4, 3)
-		check(sorted, 2, 4, 7, 1)
-		check(sorted, 3, 4)
-		check(sorted, math.MaxInt, 4)
-		check(base, 1, 4, 1, 3)
+		check(t, sorted, 1, 4, 4, 3)
+		check(t, sorted, 2, 4, 7, 1)
+		check(t, sorted, 3, 4)
+		check(t, sorted, math.MaxInt, 4)
+		check(t, base, 1, 4, 1, 3)
 
 		var original []pageUser
 		if err := base.Find(&original).Error; err != nil || len(original) != 1 || original[0].ID != 3 {
@@ -157,12 +157,29 @@ func TestPaginatePostgres(t *testing.T) {
 		}
 	})
 
+	t.Run("filter scope derives a subquery from the supplied session", func(t *testing.T) {
+		query := tx.Model(&pageUser{}).Scopes(func(q *gorm.DB) *gorm.DB {
+			ids := q.Session(&gorm.Session{}).Select("id").Where("active = ?", true).
+				Limit(-1).Offset(-1)
+			return q.Where("id IN (?)", ids)
+		}).Order("id")
+		check(t, query, 2, 5, 3, 4)
+	})
+
+	t.Run("count skips ordering", func(t *testing.T) {
+		db, buf := recordSQL(tx)
+		check(t, db.Order("page_users.name ASC NULLS LAST, id DESC"), 1, 6, 4, 3)
+		if sql := buf.String(); strings.Count(sql, "ORDER BY") != 1 {
+			t.Fatalf("expected ordering only on the page query, got %s", sql)
+		}
+	})
+
 	t.Run("paginate joined rows", func(t *testing.T) {
 		query := tx.Model(&pageUser{}).
 			Joins("JOIN page_orders ON page_orders.user_id = page_users.id").
 			Order("page_orders.id")
-		check(query, 1, 3, 1, 1)
-		check(query, 2, 3, 3)
+		check(t, query, 1, 3, 1, 1)
+		check(t, query, 2, 3, 3)
 
 		type orderRow struct {
 			Name    string
@@ -218,13 +235,13 @@ func TestPaginatePostgres(t *testing.T) {
 		query := tx.Raw(`WITH visible AS (
 			SELECT id FROM page_users WHERE ? AND team = ? AND deleted_at IS NULL
 		) SELECT id FROM visible ORDER BY id DESC; `, gorm.Expr(`'{"?": true}'::jsonb ? '?'`), "A")
-		check(query, 2, 5, 4, 3)
-		check(query, 1, 5, 7, 5)
+		check(t, query, 2, 5, 4, 3)
+		check(t, query, 1, 5, 7, 5)
 	})
 
 	t.Run("only the fetch locks rows", func(t *testing.T) {
 		db, buf := recordSQL(tx)
-		check(db.Order("id").Clauses(clause.Locking{Strength: "UPDATE"}), 1, 6, 1, 2)
+		check(t, db.Order("id").Clauses(clause.Locking{Strength: "UPDATE"}), 1, 6, 1, 2)
 		sql := buf.String()
 		if strings.Count(sql, "FOR UPDATE") != 1 || !strings.Contains(sql, "LIMIT 2 FOR UPDATE") {
 			t.Fatalf("expected a lock only on the page query, got %s", sql)
@@ -274,10 +291,10 @@ func TestPaginatePostgres(t *testing.T) {
 	})
 
 	t.Run("model inference and soft deletes", func(t *testing.T) {
-		check(tx.Where("team = ?", "missing"), 1, 0)
-		check(tx.Table("page_users").Order("id DESC"), 1, 6, 7, 5)
-		check(tx.Unscoped().Order("id DESC"), 1, 7, 7, 6)
-		check(tx.Where("team = ?", "B").Session(&gorm.Session{NewDB: true}), 4, 6)
+		check(t, tx.Where("team = ?", "missing"), 1, 0)
+		check(t, tx.Table("page_users").Order("id DESC"), 1, 6, 7, 5)
+		check(t, tx.Unscoped().Order("id DESC"), 1, 7, 7, 6)
+		check(t, tx.Where("team = ?", "B").Session(&gorm.Session{NewDB: true}), 4, 6)
 	})
 
 	t.Run("count error", func(t *testing.T) {
