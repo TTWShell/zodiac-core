@@ -31,10 +31,11 @@ type SortField struct {
 	Direction SortDirection
 }
 
-// ParseSort parses sort expressions of the form "field", "field:asc", or
-// "field:desc" (direction is case-insensitive). Omitting the direction defaults
-// to [SortAsc]. Duplicate fields and malformed entries return an error wrapping
-// [ErrInvalidSort].
+// ParseSort parses sort expressions of the form "field", "-field", "field:asc",
+// or "field:desc" (direction is case-insensitive). Omitting the direction
+// defaults to [SortAsc], and a leading "-" denotes [SortDesc]. Mixing "-" with
+// a ":direction" suffix, duplicate fields, and malformed entries return an
+// error wrapping [ErrInvalidSort].
 func ParseSort(raw []string) ([]SortField, error) {
 	if len(raw) == 0 {
 		return nil, nil
@@ -46,14 +47,20 @@ func ParseSort(raw []string) ([]SortField, error) {
 			return nil, fmt.Errorf("%w: invalid expression %q", ErrInvalidSort, item)
 		}
 		field, dirRaw, hasColon := strings.Cut(item, ":")
-		if field == "" || strings.TrimSpace(field) != field {
+		field, hasMinus := strings.CutPrefix(field, "-")
+		if hasMinus && hasColon {
+			return nil, fmt.Errorf("%w: invalid expression %q", ErrInvalidSort, item)
+		}
+		if field == "" || strings.TrimSpace(field) != field || strings.HasPrefix(field, "-") {
 			return nil, fmt.Errorf("%w: invalid field in %q", ErrInvalidSort, item)
 		}
 		if hasColon && strings.Contains(dirRaw, ":") {
 			return nil, fmt.Errorf("%w: invalid expression %q", ErrInvalidSort, item)
 		}
 		dir := SortAsc
-		if hasColon {
+		if hasMinus {
+			dir = SortDesc
+		} else if hasColon {
 			switch strings.ToLower(dirRaw) {
 			case string(SortAsc):
 				dir = SortAsc

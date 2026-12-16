@@ -292,9 +292,11 @@ if err != nil {
 return gormpage.Paginate[User](query, input.Params)
 ```
 
-Use `sort=name` for ascending order or `sort=name:desc` for descending order.
-In this example, `sort=name` orders users by name and then by ID. In the
-handler, map `errors.Is(err, pagination.ErrInvalidSort)` to HTTP 400.
+Prefer `sort=name:asc` and `sort=name:desc` for new endpoints, repeating
+`sort` for multi-column ordering. Omitting the direction (`sort=name`) sorts
+ascending, and `-field` (such as `sort=-name`) is also accepted as descending
+shorthand. In this example, `sort=name` orders users by name and then by ID.
+In the handler, map `errors.Is(err, pagination.ErrInvalidSort)` to HTTP 400.
 Use `ApplySort` with GORM queries only. For `db.Raw`, specify the order in SQL.
 
 ## Return other results

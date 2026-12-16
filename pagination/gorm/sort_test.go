@@ -58,6 +58,7 @@ func TestApplySortSQL(t *testing.T) {
 		{"keep existing order", nil, nil, "name DESC"},
 		{"default ascending", nil, defaults, `"id"`},
 		{"requested order wins", []string{"id:desc"}, defaults, `"id" DESC`},
+		{"leading minus shorthand", []string{"-name", "-created_at"}, defaults, `"name" DESC,"users"."created_at" DESC,"id"`},
 		{"multiple fields with tie-breaker", []string{"name:asc", "created_at:desc"}, defaults, `"name","users"."created_at" DESC,"id"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

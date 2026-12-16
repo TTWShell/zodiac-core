@@ -23,7 +23,7 @@ func TestParseSort(t *testing.T) {
 	})
 
 	t.Run("valid expressions", func(t *testing.T) {
-		got, err := pagination.ParseSort([]string{"name:asc", "created_at:DESC", "id"})
+		got, err := pagination.ParseSort([]string{"name:asc", "created_at:DESC", "id", "-position"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -31,6 +31,7 @@ func TestParseSort(t *testing.T) {
 			{Field: "name", Direction: pagination.SortAsc},
 			{Field: "created_at", Direction: pagination.SortDesc},
 			{Field: "id", Direction: pagination.SortAsc},
+			{Field: "position", Direction: pagination.SortDesc},
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("got %+v, want %+v", got, want)
@@ -48,7 +49,14 @@ func TestParseSort(t *testing.T) {
 		{"missing direction after colon", []string{"name:"}},
 		{"unknown direction", []string{"name:up"}},
 		{"extra colon", []string{"name:asc:extra"}},
+		{"bare minus", []string{"-"}},
+		{"double minus", []string{"--position"}},
+		{"space after minus", []string{"- position"}},
+		{"minus with asc suffix", []string{"-position:asc"}},
+		{"minus with desc suffix", []string{"-position:desc"}},
 		{"duplicate field", []string{"name:asc", "name:desc"}},
+		{"duplicate across syntaxes", []string{"-position", "position:desc"}},
+		{"duplicate bare and minus", []string{"position", "-position"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, err := pagination.ParseSort(tc.raw); !errors.Is(err, pagination.ErrInvalidSort) {
