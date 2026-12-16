@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
+### Added
+
+- The new `pagination/gorm` package supports numbered pages with totals (`gormpage.Paginate`) and cursor pagination (`gormpage.PaginateCursor`) for GORM queries and raw SQL.
+- `pagination.SortParams` accepts repeated `sort` parameters, and `gormpage.ApplySort` maps allowed fields to columns and appends default tie-breakers.
+- `pagination.Params.Validate` checks page numbers and sizes, and `pagination.Params.Offset` detects empty pages and guards against integer overflow.
+
+### Changed
+
+- Newly generated services use `gormpage.Paginate` for `GET /users` and keep the existing response format and ascending ID order.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added
@@ -95,7 +107,8 @@ Initial release. Requires Go 1.26.0 or newer.
 - JSON logging uses `slog` with configurable levels and request and service metadata.
 - Usage guides, versioned documentation, and CI checks cover the library and generated services across Go 1.26 and 1.27.
 
-[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/TTWShell/zodiac-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/TTWShell/zodiac-core/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/TTWShell/zodiac-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/TTWShell/zodiac-core/compare/v0.3.0...v0.4.0
