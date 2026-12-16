@@ -166,6 +166,23 @@ See [logging](logging.md) for recording additional business events.
 
 ## Paginate a list
 
+Use [page numbers](#page-numbers) when clients need a total or want to jump
+to a specific page. Use [cursor pagination](#cursor-pagination) for feeds
+and other lists that clients read in sequence.
+
+```go
+import (
+    "github.com/TTWShell/zodiac-core/pagination"
+    gormpage "github.com/TTWShell/zodiac-core/pagination/gorm"
+)
+```
+
+For either style, apply access filters and choose a stable order. Leave
+pagination to the helper. If you use GORM scopes, apply repeatable filters
+to the supplied `db` and return that query.
+
+### Page numbers
+
 Request the first page of users from the generated service.
 
 ```sh
@@ -178,28 +195,109 @@ An empty `users` table returns this page.
 {"code":0,"data":{"items":[],"total":0,"page":1,"size":20},"message":"Success"}
 ```
 
-Use `pagination.Params` from `github.com/TTWShell/zodiac-core/pagination` as
-the handler input. The default is page 1 with 20 items, up to 100 per page.
-Return `pagination.NewPage(items, total, *input)` with the count of all matching
-records.
-
-For cursor pagination, embed `pagination.SizeParams` in the input and declare
-the `cursor` query parameter as a string token or an `int64` sequence number.
-When reading messages in descending sequence order, fetch up to `size + 1`
-matching rows and build a `pagination.CursorPage[Message, int64]`.
+Use `pagination.Params` as the handler input and pass it to your service.
+The default is page 1 with 20 items, up to 100 per page.
 
 ```go
-var next *int64
-if len(messages) > input.Size {
-    messages = messages[:input.Size]
-    next = &messages[len(messages)-1].Seq
+func (s *Service) List(ctx context.Context, params pagination.Params) (pagination.Page[User], error) {
+    query := s.db.WithContext(ctx).Model(&User{}).Order("id ASC")
+    return gormpage.Paginate[User](query, params)
 }
-return pagination.NewCursorPage(messages, input.Size, next), nil
 ```
 
-Clients omit `cursor` on the first request. On subsequent requests they pass
-`next_cursor` as `cursor`; the message query selects sequences below it.
-The last page has `next_cursor: null` and `has_more: false`.
+`total` is the number of matching result rows across all pages. For a grouped
+query, it is the number of matching groups. A page beyond the end of the
+list returns `items: []`. If `total` and `items` must reflect the same snapshot,
+pass a query built on a transaction with the appropriate isolation level.
+
+### Cursor pagination
+
+Embed `pagination.SizeParams` and add a `cursor` parameter. This example uses
+messages with a unique positive sequence number per channel.
+
+```go
+type ListMessagesInput struct {
+    pagination.SizeParams
+    Cursor int64 `query:"cursor" minimum:"1"`
+}
+```
+
+Keep the same filters and order on every request. For newest messages first,
+select sequence numbers below the supplied cursor. Pass a function that
+returns a message's sequence number.
+
+```go
+query := s.db.WithContext(ctx).Model(&Message{}).
+    Where("channel_id = ?", channelID).
+    Order("seq DESC")
+if input.Cursor > 0 {
+    query = query.Where("seq < ?", input.Cursor)
+}
+return gormpage.PaginateCursor(query, input.Size, func(m Message) int64 {
+    return m.Seq
+})
+```
+
+1. Start with `GET /messages?size=20`, omitting `cursor`.
+2. While `data.has_more` is `true`, pass `data.next_cursor` as `cursor` on the
+   next request. For example, if the cursor is `81`, request
+   `GET /messages?size=20&cursor=81`.
+3. Stop when `data.has_more` is `false`. The final `data.next_cursor` is `null`.
+
+If several rows can share the same sort value, add a unique tie-breaker.
+For `created_at DESC, id DESC`, encode both values in a string cursor. Decode
+it on the next request and apply `Where("(created_at, id) < (?, ?)", createdAt, id)`.
+
+### Raw SQL
+
+Pass `db.Raw(...)` to either pagination helper with a single read-only
+`SELECT` or `WITH ... SELECT`. Include the filters, ordering and any cursor
+condition in the SQL. Leave out pagination and row locks.
+
+`Paginate` counts raw SQL by wrapping it as-is in `SELECT COUNT(*)`, so an
+`ORDER BY` in raw SQL also runs during counting. For large result sets, prefer
+`PaginateCursor`, or run a separate count query without `ORDER BY` and use
+`params.Offset(total)` to fetch the page.
+
+### Dynamic sorting
+
+To extend a list endpoint with dynamic sorting, embed `pagination.SortParams`
+in the handler input.
+
+```go
+type ListUsersInput struct {
+    pagination.Params
+    pagination.SortParams
+}
+```
+
+Clients pass repeated `sort` query parameters such as
+`GET /users?page=1&size=20&sort=name:asc&sort=created_at:desc`. In the service,
+map public fields to columns and include a unique tie-breaker.
+
+```go
+allowed := map[string]string{
+    "id":         "id",
+    "name":       "name",
+    "created_at": "created_at",
+}
+
+query := s.db.WithContext(ctx).Model(&User{})
+query, err := gormpage.ApplySort(query, input.Sort, allowed,
+    pagination.SortField{Field: "id", Direction: pagination.SortAsc},
+)
+if err != nil {
+    return pagination.Page[User]{}, err
+}
+return gormpage.Paginate[User](query, input.Params)
+```
+
+Prefer `sort=name:asc` and `sort=name:desc` for new endpoints, repeating
+`sort` for multi-column ordering. Omitting the direction (`sort=name`) sorts
+ascending, and `-field` (such as `sort=-name`) is also accepted as descending
+shorthand. In this example, `sort=name` orders users by name and then by ID.
+In the handler, map `errors.Is(err, pagination.ErrInvalidSort)` to HTTP 400.
+Use `ApplySort` with GORM queries only. For `db.Raw`, specify the order in SQL.
 
 ## Return other results
 

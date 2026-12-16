@@ -2,6 +2,11 @@
 // Items use standard JSON slice encoding, including base64 encoding for []byte.
 package pagination
 
+import (
+	"errors"
+	"math"
+)
+
 // SizeParams supplies the page size for page-number and cursor queries.
 type SizeParams struct {
 	Size int `query:"size" default:"20" minimum:"1" maximum:"100"`
@@ -11,6 +16,30 @@ type SizeParams struct {
 type Params struct {
 	Page int `query:"page" default:"1" minimum:"1"`
 	SizeParams
+}
+
+// Validate checks that Page and Size are positive.
+func (p Params) Validate() error {
+	if p.Page < 1 || p.Size < 1 {
+		return errors.New("pagination: page and size must be positive")
+	}
+	return nil
+}
+
+// Offset returns the first row's zero-based index. When inRange is false
+// and err is nil, the requested page is empty and the fetch can be skipped.
+func (p Params) Offset(total int64) (offset int, inRange bool, err error) {
+	if err := p.Validate(); err != nil {
+		return 0, false, err
+	}
+	// Check the last page before multiplying, even for very large page numbers.
+	if total <= 0 || int64(p.Page-1) > (total-1)/int64(p.Size) {
+		return 0, false, nil
+	}
+	if p.Page-1 > math.MaxInt/p.Size {
+		return 0, false, errors.New("pagination: page offset exceeds the supported integer range")
+	}
+	return (p.Page - 1) * p.Size, true, nil
 }
 
 // Page contains one page and the total number of matching records.

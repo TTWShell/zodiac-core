@@ -2,11 +2,51 @@ package pagination_test
 
 import (
 	"encoding/json"
+	"math"
 	"reflect"
+	"strconv"
 	"testing"
 
 	"github.com/TTWShell/zodiac-core/pagination"
 )
+
+func TestOffset(t *testing.T) {
+	for _, tc := range []struct {
+		page, size int
+		total      int64
+		offset     int
+		inRange    bool
+	}{
+		{1, 2, 0, 0, false},
+		{1, 2, 1, 0, true},
+		{3, 2, 5, 4, true},
+		{3, 2, 4, 0, false},
+		{math.MaxInt, 2, 4, 0, false},
+		{math.MaxInt, 1, math.MaxInt64, math.MaxInt - 1, true},
+	} {
+		p := pagination.Params{Page: tc.page, SizeParams: pagination.SizeParams{Size: tc.size}}
+		offset, inRange, err := p.Offset(tc.total)
+		if err != nil || offset != tc.offset || inRange != tc.inRange {
+			t.Errorf("params=%+v total=%d: got (%d, %t, %v), want (%d, %t, nil)",
+				p, tc.total, offset, inRange, err, tc.offset, tc.inRange)
+		}
+	}
+
+	for _, p := range []pagination.Params{
+		{Page: 0, SizeParams: pagination.SizeParams{Size: 1}},
+		{Page: 1, SizeParams: pagination.SizeParams{Size: -1}},
+	} {
+		if _, _, err := p.Offset(1); err == nil {
+			t.Errorf("accepted invalid params %+v", p)
+		}
+	}
+	if strconv.IntSize == 32 {
+		p := pagination.Params{Page: math.MaxInt, SizeParams: pagination.SizeParams{Size: 2}}
+		if _, _, err := p.Offset(math.MaxInt64); err == nil {
+			t.Error("accepted an in-range offset that overflows int")
+		}
+	}
+}
 
 func TestPageResponses(t *testing.T) {
 	type messageSeq int64
