@@ -1,6 +1,7 @@
 package gormpage
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -10,6 +11,9 @@ import (
 
 	"github.com/TTWShell/zodiac-core/pagination"
 )
+
+// ErrUnsupportedQuery indicates that ApplySort cannot replace the order in raw SQL.
+var ErrUnsupportedQuery = errors.New("gormpage: unsupported query")
 
 var columnName = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)?$`)
 
@@ -23,8 +27,14 @@ func ApplySort(query *gorm.DB, raw []string, allowed map[string]string, defaultS
 		return nil, err
 	}
 	base, err := cloneQuery(query)
-	if err != nil || len(fields) == 0 {
-		return base, err
+	if err != nil {
+		return nil, err
+	}
+	if base.Statement.SQL.Len() > 0 {
+		return nil, fmt.Errorf("%w: raw SQL", ErrUnsupportedQuery)
+	}
+	if len(fields) == 0 {
+		return base, nil
 	}
 
 	columns := make([]clause.OrderByColumn, len(fields))
