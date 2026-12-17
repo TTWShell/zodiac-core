@@ -74,6 +74,10 @@ Respond in the user's language using this structure:
 
 1. **Service Profile**: project profile (see 2b), module path, Go version, `zodiac-core` version, checklist source (`module cache <version>`, `local replace`, or `bundled fallback`), adopted packages, and audit scope.
 2. **Verdict**: overall pass/fail (`Pass`, `Pass with warnings`, or `Needs fixes`) and counts of `P0` / `P1` / `P2` findings.
+   - `Needs fixes`: any `P0` or `P1` finding, or `go test -race` fails to build, fails a test, or detects a data race (even when an older checklist grades baseline failures as `P2`).
+   - `Pass with warnings`: no `P0`/`P1` findings and no test or race failures, with one or more `P2` findings.
+   - `Pass`: zero `P0`/`P1`/`P2` findings and no executed baseline failures.
+   - Environment-blocked commands or conditionally skipped tests (such as DB/Redis integration tests) do not by themselves trigger `Needs fixes`; report them separately in **Baseline Checks** and **Coverage Matrix**.
 3. **Findings (P0 → P1 → P2)**:
    - Group by severity. Omit empty severity sections.
    - For each finding include: **Rule / Title**, **Location (`file:line`)**, **Observed Issue**, and **Minimal Fix**.

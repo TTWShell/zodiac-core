@@ -126,8 +126,10 @@ These rules are **recommendations**, not mandates; ZodiacCore does not require a
 
 ## 7. Go Engineering Baseline
 
+### P1
+- `go test -race -json ./...` fails to build, fails a test, or detects data races (report any skipped integration tests separately; environment-blocked runs are not failures).
+
 ### P2
 - `gofmt -l .` produces unformatted files.
 - `go vet ./...` reports warnings or errors.
 - `go mod tidy -diff` reports dependency drift.
-- `go test -race -json ./...` fails or detects data races (report any skipped integration tests separately).

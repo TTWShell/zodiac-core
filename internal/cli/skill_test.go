@@ -89,6 +89,9 @@ func TestSkillEntryStaysThinAndLoadsVersionedWorkflow(t *testing.T) {
 	if !strings.Contains(string(workflow), "Coverage Matrix") || !strings.Contains(string(workflow), "required set") {
 		t.Fatal("workflow.md must define the required read set and coverage matrix")
 	}
+	if !strings.Contains(string(workflow), "`Needs fixes`:") || !strings.Contains(string(workflow), "data race") {
+		t.Fatal("workflow.md must define verdict rules including test and data race failures")
+	}
 	if strings.Contains(string(entry), "### 3. Run Rule Checks") {
 		t.Fatal("SKILL.md must stay a thin entry; keep the audit workflow in references/workflow.md")
 	}

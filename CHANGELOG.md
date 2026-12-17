@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `zodiac-check` now installs a thin entry `SKILL.md` that loads both its audit workflow (`references/workflow.md`) and checklist (`references/checklist.md`) from the target project's `go.mod` ZodiacCore version, downloading uncached versions in a temporary directory outside the project to remain read-only. Existing v0.8.0 skill users should run `zodiac skill export --force` once to adopt the new entry point; subsequent `zodiac-core` upgrades automatically update the audit workflow, rules, and report format.
 - Newly generated services separate the sample user HTTP handlers and route tests into `internal/user/userhttp` (`userhttp.Module`), keeping `internal/user` (`user.Module`) free of HTTP and router imports; the HTTP endpoint tutorial (`docs/http.md`) is updated to match.
 
+### Fixed
+
+- `zodiac-check` now grades `go test -race` build failures, test failures, and data races as `P1` and defines explicit verdict criteria so these failures always produce `Needs fixes`, while environment-blocked or conditionally skipped tests remain reported separately.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
