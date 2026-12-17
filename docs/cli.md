@@ -1,7 +1,8 @@
 # CLI installation and options
 
-Use `zodiac new` to generate an application or
-[set up `zodiac-check`](#audit-a-service-with-zodiac-check) to review an existing service.
+Use `zodiac new` to generate an application. In an existing service, you can
+[install agent skills](#install-agent-skills) to get help writing code or
+reviewing changes.
 
 ## Install the CLI
 
@@ -68,14 +69,11 @@ Add new application commands in `cmd/myapp/`, following the existing `serve.go` 
 Use `zodiac --help` for generator commands and `go run ./cmd/myapp --help` for application
 commands.
 
-## Audit a service with `zodiac-check`
+## Install agent skills
 
-Ask your coding agent to check a Go service for issues such as missing request
-IDs, stale cache entries, or duplicate rows across pages. The agent reviews
-the code and suggests fixes without editing your files. You can use it in an
-existing project without generating a new service or starting the server.
-
-### Install the skill once
+Choose [`zodiac-docs`](#develop-with-zodiac-docs) for usage questions and
+implementation help or [`zodiac-check`](#audit-a-service-with-zodiac-check)
+for a read-only review. You can install both.
 
 [Install the CLI](#install-the-cli), then check which skills it includes.
 
@@ -83,24 +81,78 @@ existing project without generating a new service or starting the server.
 zodiac skill list
 ```
 
-If `skill` is unknown or `zodiac-check` is missing, install a CLI release
-that includes it. You can keep your service's current ZodiacCore version.
+If the skill you want is missing, install a CLI release that includes it.
+You can keep your service's current ZodiacCore version.
 
-Run the command for your local agent in a terminal. One installation works
-across your projects. The installed `SKILL.md` is a small entry point. It loads
-the audit workflow and rules from your project's ZodiacCore version, so upgrading
-the dependency upgrades the check without reinstalling.
+If you use both Go and Python, [install `zodiac-docs` per project](#use-zodiac-docs-with-go-and-python).
+For a user-wide installation in Codex CLI, run the command for each skill you want.
 
-| Coding agent | Terminal command |
+```sh
+zodiac skill export zodiac-docs -o ~/.agents/skills
+zodiac skill export zodiac-check -o ~/.agents/skills
+```
+
+For another agent, change the output directory (`-o` or `--output`).
+Omitting the skill name exports only `zodiac-check`.
+
+| Coding agent | Skills directory | Confirm installation |
+|---|---|---|
+| [Codex CLI](https://developers.openai.com/codex/skills/) | `~/.agents/skills` | `/skills` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills` | `/skills` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `~/.gemini/skills` | `/skills list` |
+
+Each skill follows the ZodiacCore version used by the project you open.
+Upgrading the dependency picks up the new version's guidance automatically.
+If the installed entry point changes, upgrade the CLI and repeat the relevant
+export command with `--force`. This replaces the entire named skill directory.
+
+### Use `zodiac-docs` with Go and Python
+
+Both versions use the name `zodiac-docs`. Install each in its own repository.
+If you already have a user-wide copy, move it out of the agent's skills
+directory so the agent can find just the project's version.
+
+For Codex CLI, run the Go CLI from the Go repository root.
+
+```sh
+zodiac skill export zodiac-docs -o .agents/skills
+```
+
+From the Python repository root, use the project's Python CLI
+(`zodiac-core[zodiac]`) to install its skills.
+
+```sh
+uv run zodiac skills install
+```
+
+For Claude Code, use `-o .claude/skills` in Go and add `--agent claude` in Python.
+For Gemini CLI, use `-o .gemini/skills` and `--agent gemini`.
+
+## Develop with `zodiac-docs`
+
+[Install `zodiac-docs`](#install-agent-skills) and open your Go module in
+your coding agent. Type `$zodiac-docs` in Codex CLI or
+`/zodiac-docs` in Claude Code, followed by a question or a change request.
+
+| Goal | Example prompt |
 |---|---|
-| [Codex CLI](https://developers.openai.com/codex/skills/) | `zodiac skill export --output ~/.agents/skills` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `zodiac skill export --output ~/.claude/skills` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `zodiac skill export --output ~/.gemini/skills` |
+| Check an API before using it | Does our version support cursor pagination? Show me how to fetch the next page. |
+| Troubleshoot a response | Why does an unsupported sort field return 500? Explain without editing files. |
+| Implement a feature | Add a ticket lookup endpoint following our existing modules. Map missing tickets to 404 and test the response. |
 
-For other agents, pass their skills directory to `--output`. The CLI creates
-the `zodiac-check` subdirectory and prints its path. To confirm the agent
-found it, look for `zodiac-check` in `/skills` in Codex CLI or Claude Code,
-or `/skills list` in Gemini CLI.
+The agent checks the matching guides, Go source, tests and templates.
+Questions are read-only. For changes, it follows your project's layout and
+uses the APIs available in your version. If the module is missing from the
+Go cache, the agent can download the selected version in a temporary directory.
+
+## Audit a service with `zodiac-check`
+
+Ask your coding agent to check a Go service for issues such as missing request
+IDs, stale cache entries, or duplicate rows across pages. The agent reviews
+the code and suggests fixes without editing your files. You can use it in an
+existing project without generating a new service or starting the server.
+
+[Install `zodiac-check`](#install-agent-skills) once for your coding agent.
 
 ### Run a check
 
@@ -134,9 +186,3 @@ Review P0 blockers first, then P1 correctness and convention issues, then
 P2 consistency and performance findings. Even for a focused review, the
 agent may run Go checks and tests across the module. Check which tests
 ran, especially if PostgreSQL or Redis was unavailable.
-
-### Update the skill
-
-After upgrading the CLI, repeat your export command with `--force` to update
-the installed copy. This replaces the entire `zodiac-check` directory, so
-save any local edits first.

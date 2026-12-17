@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -18,50 +19,47 @@ func TestSkillList(t *testing.T) {
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.TrimSpace(out.String()); got != "zodiac-check" {
-		t.Fatalf("got %q, want %q", got, "zodiac-check")
+	if got, want := out.String(), "zodiac-check\nzodiac-docs\n"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 
 func TestSkillExportDefaultAndExplicit(t *testing.T) {
-	wantSkill, err := skills.Files.ReadFile("zodiac-check/SKILL.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	wantChecklist, err := skills.Files.ReadFile("zodiac-check/references/checklist.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for _, args := range [][]string{
-		{"skill", "export", "--output"},
-		{"skill", "export", "zodiac-check", "-o"},
+	checkFiles := []string{"SKILL.md", "references/checklist.md", "references/workflow.md"}
+	docsFiles := []string{"SKILL.md", "references/guide.md"}
+	for _, tc := range []struct {
+		args  []string
+		name  string
+		files []string
+	}{
+		{[]string{"skill", "export", "--output"}, "zodiac-check", checkFiles},
+		{[]string{"skill", "export", "zodiac-check", "-o"}, "zodiac-check", checkFiles},
+		{[]string{"skill", "export", "zodiac-docs", "-o"}, "zodiac-docs", docsFiles},
 	} {
 		outDir := t.TempDir()
 		var stdout bytes.Buffer
 		cmd := newRootCommand("")
 		cmd.SetOut(&stdout)
-		cmd.SetArgs(append(args, outDir))
+		cmd.SetArgs(append(tc.args, outDir))
 		if err := cmd.Execute(); err != nil {
-			t.Fatalf("args=%v: %v", args, err)
+			t.Fatalf("args=%v: %v", tc.args, err)
 		}
-
-		gotSkill, err := os.ReadFile(filepath.Join(outDir, "zodiac-check", "SKILL.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(gotSkill, wantSkill) {
-			t.Fatal("exported SKILL.md does not match embedded content")
-		}
-		gotChecklist, err := os.ReadFile(filepath.Join(outDir, "zodiac-check", "references", "checklist.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(gotChecklist, wantChecklist) {
-			t.Fatal("exported checklist.md does not match embedded content")
-		}
-		if !strings.Contains(stdout.String(), "zodiac-check") {
+		if !strings.Contains(stdout.String(), tc.name) {
 			t.Fatalf("unexpected stdout: %s", stdout.String())
+		}
+		for _, file := range tc.files {
+			path := tc.name + "/" + file
+			want, err := skills.Files.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(outDir, path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatalf("exported %s does not match embedded content", path)
+			}
 		}
 	}
 }
@@ -94,6 +92,47 @@ func TestSkillEntryStaysThinAndLoadsVersionedWorkflow(t *testing.T) {
 	}
 	if strings.Contains(string(entry), "### 3. Run Rule Checks") {
 		t.Fatal("SKILL.md must stay a thin entry; keep the audit workflow in references/workflow.md")
+	}
+}
+
+func TestDocsSkillVersionLookup(t *testing.T) {
+	entry, err := skills.Files.ReadFile("zodiac-docs/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"go list", "-mod=readonly", "github.com/TTWShell/zodiac-core", "Replace.Dir",
+		"mktemp -d", "GOWORK=off", "go mod download -json",
+		"skills/zodiac-docs/references/guide.md",
+	} {
+		if !strings.Contains(string(entry), want) {
+			t.Errorf("zodiac-docs/SKILL.md is missing %q", want)
+		}
+	}
+}
+
+func TestDocsSkillGuidePaths(t *testing.T) {
+	guide, err := skills.Files.ReadFile("zodiac-docs/references/guide.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The navigation table marks module-relative paths with backticks.
+	codeSpan := regexp.MustCompile("`([^`]+)`")
+	checked := 0
+	for line := range strings.Lines(string(guide)) {
+		if !strings.HasPrefix(line, "|") {
+			continue
+		}
+		for _, match := range codeSpan.FindAllStringSubmatch(line, -1) {
+			if _, err := os.Stat(filepath.Join("..", "..", match[1])); err != nil {
+				t.Errorf("zodiac-docs guide.md: %v", err)
+			}
+			checked++
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no paths found in the zodiac-docs navigation table")
 	}
 }
 
