@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Added
+
+- The `zodiac-check` skill lets your coding agent review a Go service, package, or branch using rules matched to your project's ZodiacCore version.
+- Read-only reviews group findings by severity and include file locations, suggested fixes, and the results of Go checks and tests.
+- `zodiac skill list` shows bundled skills, and `zodiac skill export --output <skills-directory>` installs `zodiac-check` for your agent.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
@@ -107,7 +115,8 @@ Initial release. Requires Go 1.26.0 or newer.
 - JSON logging uses `slog` with configurable levels and request and service metadata.
 - Usage guides, versioned documentation, and CI checks cover the library and generated services across Go 1.26 and 1.27.
 
-[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/TTWShell/zodiac-core/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/TTWShell/zodiac-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/TTWShell/zodiac-core/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/TTWShell/zodiac-core/compare/v0.4.0...v0.5.0

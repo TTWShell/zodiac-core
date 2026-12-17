@@ -23,7 +23,7 @@ func newRootCommand(coreVersion string) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	cmd.AddCommand(newProjectCommand(coreVersion))
+	cmd.AddCommand(newProjectCommand(coreVersion), newSkillCommand())
 	return cmd
 }
 
