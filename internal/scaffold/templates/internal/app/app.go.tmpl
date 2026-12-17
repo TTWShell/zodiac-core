@@ -15,6 +15,7 @@ import (
 	"{{.Module}}/internal/health"
 	"{{.Module}}/internal/httpserver"
 	"{{.Module}}/internal/user"
+	"{{.Module}}/internal/user/userhttp"
 )
 
 // Run starts this application's dependencies and waits for cancellation,
@@ -31,6 +32,7 @@ func Run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		httpserver.Module,
 		health.Module,
 		user.Module,
+		userhttp.Module,
 	)
 	if err := application.Err(); err != nil {
 		return err

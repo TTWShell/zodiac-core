@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `zodiac-check` now reads a fixed set of entry and wiring files, classifies the project as scaffold-conformant, custom-wiring, or library-only, adds recommended architecture rules that include consistency between business modules, and ends reports with a coverage matrix of what was checked, skipped, or not applicable.
+- Generated services now keep HTTP handlers for the sample user module in `internal/user/userhttp`, separate from the `internal/user` service package.
 - `zodiac-check` now installs a small entry `SKILL.md` that loads its audit workflow and checklist from your project's ZodiacCore version. After this release is installed once, upgrading the dependency also upgrades the check's process and report format.
 
 ## [0.8.0] - 2026-12-17

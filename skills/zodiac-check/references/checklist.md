@@ -10,6 +10,24 @@ Rules are grouped by `github.com/TTWShell/zodiac-core` module with the minimum v
 
 ---
 
+## 0. Architecture & Module Consistency (recommended) — Since v0.9.0
+
+These rules are **recommendations**, not mandates; ZodiacCore does not require a particular architecture. Apply them to `scaffold-conformant` projects, report deviations in `custom-wiring` projects as notes, and mark them `N/A` for `library-only`. Severity is P2 unless the deviation also breaks a rule in sections 1-7.
+
+### P2
+- **Business modules inconsistent with each other**: Sibling business modules differ in structure, wiring, error mapping, or logging without a reason. Compare against the majority convention (or the `scaffold` shape below) and check:
+  - the same module layout (service package, transport package, DI module);
+  - the same way of mapping domain errors to `response.*` in the transport layer;
+  - the same way of obtaining loggers, config, and DB handles.
+  - *Fix*: Align the outlier module with the dominant convention, or document the intentional exception.
+- **No single composition root**: Dependencies constructed in several places (for example `New...` calls in handlers or `init()`), instead of one assembly point such as `internal/app`.
+- **Transport leaks into business logic**: Business/service packages import transport or router packages (`transport/http`, `transport/huma`, `chi`, `huma`) or return `response.*` errors; domain errors should be mapped in the transport layer.
+- **Handlers bypass the service layer**: HTTP handlers access `*gorm.DB`, Redis, or upstream clients directly instead of calling a service.
+- **Feature not isolated as a module**: A business feature not exposed as its own DI module (for example `fx.Module`) or package in a project that otherwise uses one module per feature.
+- **Scaffold reference shape** (for comparison only): `cmd/` entrypoints, `internal/app` composition root, `internal/config`, `internal/database`, `internal/httpserver`, `internal/health`, and per feature `internal/<feature>` (service, domain errors, `Module` providing the service) plus `internal/<feature>/<feature>http` (handlers and `Module` registering routes).
+
+---
+
 ## 1. HTTP, Huma & Error Handling (`response`, `transport/http`, `transport/huma`) — Since v0.1.0
 
 ### P0

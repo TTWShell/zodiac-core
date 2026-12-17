@@ -14,6 +14,8 @@ Choose the narrowest scope that matches the user's request:
 - **Targeted check**: when the user names specific packages or directories, audit those plus relevant wiring (`cmd/`, `internal/httpserver/`, `internal/config/`, `internal/database/`).
 - **Full repository check**: when the user asks to audit the whole service or no narrower scope applies.
 
+Whatever the scope, always read the **required set** so results are comparable across runs and reviewers: `go.mod`, the entrypoints under `cmd/`, the composition root (for example `internal/app/`), `internal/config/`, the HTTP router/server wiring, and the database module. For branch and targeted checks, also read one sibling business module as the consistency reference (see Architecture rules in the checklist). Record in the report any required file that does not exist.
+
 ### 2. Profile the Service and Load Version-Matched Rules
 
 Before judging any rule, resolve the exact `zodiac-core` version used by the target project so rules stay aligned with `go.mod`:
@@ -32,6 +34,15 @@ Before judging any rule, resolve the exact `zodiac-core` version used by the tar
 5. Apply rules proportionally:
    - **Adopted packages**: enforce all applicable P0/P1/P2 rules strictly.
    - **Unadopted packages**: do **not** flag missing adoption solely for its own sake. Report a finding only when the service implements the same concern unsafely (for example, raw `http.DefaultClient` calls without timeouts/tracing, or string-interpolated `ORDER BY` clauses).
+
+### 2b. Classify the Project Profile
+
+Classify the project from what you read and record it in the report:
+- `scaffold-conformant`: layout and wiring follow the `zodiac new` template (`cmd/` + `internal/app` composition root + one module per feature).
+- `custom-wiring`: uses ZodiacCore packages but wires the application in its own way.
+- `library-only`: imports a few ZodiacCore packages into an existing service.
+
+Architecture rules in the checklist are **recommendations**: apply them fully to `scaffold-conformant`, report deviations as P2 notes for `custom-wiring`, and skip them (mark `N/A`) for `library-only`. Never fail a project for choosing a different architecture. Do check that business modules are **consistent with each other**.
 
 ### 3. Run Rule Checks with Evidence
 
@@ -61,10 +72,11 @@ Only run tests that are safe in the current environment. Inspect `"Action":"skip
 
 Respond in the user's language using this structure:
 
-1. **Service Profile**: module path, Go version, `zodiac-core` version, checklist source (`module cache <version>`, `local replace`, or `bundled fallback`), adopted packages, and audit scope.
+1. **Service Profile**: project profile (see 2b), module path, Go version, `zodiac-core` version, checklist source (`module cache <version>`, `local replace`, or `bundled fallback`), adopted packages, and audit scope.
 2. **Verdict**: overall pass/fail (`Pass`, `Pass with warnings`, or `Needs fixes`) and counts of `P0` / `P1` / `P2` findings.
 3. **Findings (P0 → P1 → P2)**:
    - Group by severity. Omit empty severity sections.
    - For each finding include: **Rule / Title**, **Location (`file:line`)**, **Observed Issue**, and **Minimal Fix**.
 4. **Baseline Checks**: results of `gofmt`, `go vet`, `go mod tidy -diff`, and `go test -race` (passed, failed, or skipped).
 5. **Passed Areas**: concise list of checked ZodiacCore governance areas that already comply.
+6. **Coverage Matrix**: one row per checklist section (and per architecture rule): `Passed`, `Violated`, `N/A` (with reason, for example package not adopted or profile `library-only`), or `Not inspected` (with reason, for example outside the requested scope or blocked command). Never imply a rule passed when it was not inspected.
