@@ -87,7 +87,9 @@ If `skill` is unknown or `zodiac-check` is missing, install a CLI release
 that includes it. You can keep your service's current ZodiacCore version.
 
 Run the command for your local agent in a terminal. One installation works
-across your projects.
+across your projects. The installed `SKILL.md` is a small entry point. It loads
+the audit workflow and rules from your project's ZodiacCore version, so upgrading
+the dependency upgrades the check without reinstalling.
 
 | Coding agent | Terminal command |
 |---|---|
@@ -119,7 +121,7 @@ You can also select the skill by typing `$zodiac-check` in Codex CLI or
 
 Check the scope and ZodiacCore version at the top of the report. The agent
 checks the packages you use. If you see `bundled fallback`, the project's
-checklist was unavailable. The agent used the installed checklist and
+workflow or checklist was unavailable. The agent used the installed copy and
 skipped rules for newer versions.
 
 Each finding includes a file, line number, and suggested fix. Here is an

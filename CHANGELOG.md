@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `zodiac-check` now installs a small entry `SKILL.md` that loads its audit workflow and checklist from your project's ZodiacCore version. After this release is installed once, upgrading the dependency also upgrades the check's process and report format.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
