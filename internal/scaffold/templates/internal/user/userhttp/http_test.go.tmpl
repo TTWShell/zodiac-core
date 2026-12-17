@@ -1,4 +1,4 @@
-package user
+package userhttp
 
 import (
 	"database/sql"
@@ -17,6 +17,8 @@ import (
 
 	"github.com/TTWShell/zodiac-core/pagination"
 	"github.com/TTWShell/zodiac-core/response"
+
+	"{{.Module}}/internal/user"
 )
 
 func TestListUsersRejectsOversizedPage(t *testing.T) {
@@ -47,7 +49,7 @@ func TestUserRoutes(t *testing.T) {
 	}
 	defer tx.Rollback()
 
-	users := []User{
+	users := []user.User{
 		{Name: "Ada"},
 		{Name: "Lin"},
 	}
@@ -58,12 +60,12 @@ func TestUserRoutes(t *testing.T) {
 	}
 	want := users[1]
 	var rank int64
-	if err := tx.Model(&User{}).Where("id <= ?", want.ID).Count(&rank).Error; err != nil {
+	if err := tx.Model(&user.User{}).Where("id <= ?", want.ID).Count(&rank).Error; err != nil {
 		t.Fatal(err)
 	}
 
 	_, api := humatest.New(t)
-	Register(api, NewService(tx, slog.Default()))
+	Register(api, user.NewService(tx, slog.Default()))
 	get := func(path string, body any) {
 		t.Helper()
 		w := api.Get(path)
@@ -74,12 +76,12 @@ func TestUserRoutes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	var detail response.Response[User]
+	var detail response.Response[user.User]
 	get(fmt.Sprintf("/users/%d", want.ID), &detail)
 	if detail.Code != 0 || detail.Message != "Success" || detail.Data != want {
 		t.Fatalf("unexpected user: %+v", detail)
 	}
-	var list response.Response[pagination.Page[User]]
+	var list response.Response[pagination.Page[user.User]]
 	get(fmt.Sprintf("/users?page=%d&size=1", rank), &list)
 	page := list.Data
 	if list.Code != 0 || int64(page.Page) != rank || page.Size != 1 || page.Total < rank || len(page.Items) != 1 || page.Items[0] != detail.Data {

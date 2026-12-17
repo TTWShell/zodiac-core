@@ -9,8 +9,8 @@ to define `cfg.Support.Team`, add its YAML value, and bind `MYAPP_SUPPORT_TEAM`.
 
 ## Write the ticket service and route
 
-Create `internal/tickets/tickets.go` with the following contents. This endpoint
-serves a single in-memory ticket.
+Create `internal/tickets/tickets.go` with the following contents. This service
+holds a single in-memory ticket without importing HTTP or router packages.
 
 ```go
 package tickets
@@ -19,12 +19,6 @@ import (
     "context"
     "errors"
     "log/slog"
-    "net/http"
-
-    "github.com/danielgtaylor/huma/v2"
-
-    "github.com/TTWShell/zodiac-core/response"
-    humatransport "github.com/TTWShell/zodiac-core/transport/huma"
 )
 
 var ErrNotFound = errors.New("ticket not found")
@@ -57,21 +51,43 @@ func (s *Service) Get(ctx context.Context, id int) (*Ticket, error) {
     s.logger.InfoContext(ctx, "Ticket retrieved", "ticket_id", id)
     return &ticket, nil
 }
+```
+
+Create `internal/tickets/ticketshttp/http.go` to expose the service over HTTP:
+
+```go
+package ticketshttp
+
+import (
+    "context"
+    "errors"
+    "net/http"
+
+    "github.com/danielgtaylor/huma/v2"
+    "go.uber.org/fx"
+
+    "github.com/TTWShell/zodiac-core/response"
+    humatransport "github.com/TTWShell/zodiac-core/transport/huma"
+
+    "example.com/myapp/internal/tickets"
+)
+
+var Module = fx.Module("tickets-http", fx.Invoke(Register))
 
 type GetInput struct {
     ID int `path:"id" minimum:"1"`
 }
 
-func Register(api huma.API, service *Service) {
+func Register(api huma.API, service *tickets.Service) {
     humatransport.Register(api, huma.Operation{
         OperationID: "get-ticket",
         Method:      http.MethodGet,
         Path:        "/tickets/{id}",
         Summary:     "Get a ticket",
         Errors:      []int{http.StatusNotFound},
-    }, func(ctx context.Context, input *GetInput) (*Ticket, error) {
+    }, func(ctx context.Context, input *GetInput) (*tickets.Ticket, error) {
         ticket, err := service.Get(ctx, input.ID)
-        if errors.Is(err, ErrNotFound) {
+        if errors.Is(err, tickets.ErrNotFound) {
             return nil, response.NotFound("Ticket not found")
         }
         return ticket, err
@@ -103,21 +119,22 @@ func newService(cfg *config.Config, logger *slog.Logger) *Service {
 
 var Module = fx.Module("tickets",
     fx.Provide(newService),
-    fx.Invoke(Register),
 )
 ```
 
-In `internal/app/app.go`, add this import:
+In `internal/app/app.go`, add these imports:
 
 ```go
 "example.com/myapp/internal/tickets"
+"example.com/myapp/internal/tickets/ticketshttp"
 ```
 
-Add `tickets.Module` inside the existing `fx.New(...)` call, keeping its current
-options:
+Add `tickets.Module` and `ticketshttp.Module` inside the existing `fx.New(...)`
+call, keeping its current options:
 
 ```go
 tickets.Module,
+ticketshttp.Module,
 ```
 
 ## Try the endpoint
@@ -352,12 +369,12 @@ To combine a header with a Zodiac envelope using `RegisterOutput`, declare:
 ```go
 type TicketOutput struct {
     ETag string `header:"ETag"`
-    Body humatransport.Body[Ticket]
+    Body humatransport.Body[tickets.Ticket]
 }
 ```
 
-Return `&TicketOutput{ETag: etag, Body: humatransport.Body[Ticket](response.OK(ticket))}`
-from its handler, where `ticket` is a `Ticket` value. See
+Return `&TicketOutput{ETag: etag, Body: humatransport.Body[tickets.Ticket](response.OK(ticket))}`
+from its handler, where `ticket` is a `tickets.Ticket` value. See
 [Huma response outputs](https://huma.rocks/features/response-outputs/) for streaming
 and empty responses, and the
 [registration API reference](https://pkg.go.dev/github.com/TTWShell/zodiac-core/transport/huma)
@@ -395,7 +412,7 @@ Use `RegisterOutput` with a `Content-Type` header and a `[]byte` body to send XM
 HTML, CSV, or binary data. The bytes are sent as-is, without a JSON envelope.
 
 To add an XML export to the ticket example, import `encoding/xml` in
-`internal/tickets/tickets.go` and add these types:
+`internal/tickets/ticketshttp/http.go` and add these types:
 
 ```go
 type ticketXML struct {
@@ -429,7 +446,7 @@ humatransport.RegisterOutput(api, huma.Operation{
     },
 }, func(ctx context.Context, input *GetInput) (*xmlOutput, error) {
     ticket, err := service.Get(ctx, input.ID)
-    if errors.Is(err, ErrNotFound) {
+    if errors.Is(err, tickets.ErrNotFound) {
         return nil, response.NotFound("Ticket not found")
     }
     if err != nil {

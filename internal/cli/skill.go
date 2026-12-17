@@ -70,7 +70,7 @@ func newSkillExportCommand() *cobra.Command {
 				return err
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(),
-				"Exported skill %q to %s\n\nAt runtime, zodiac-check reads rules from the target project's go.mod ZodiacCore version automatically.\n",
+				"Exported skill %q to %s\n\nAt runtime, zodiac-check loads its workflow and rules from the target project's go.mod ZodiacCore version, so you only need to re-export when the entry SKILL.md changes.\n",
 				name, target)
 			return err
 		},

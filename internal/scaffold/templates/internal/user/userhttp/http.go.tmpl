@@ -1,4 +1,5 @@
-package user
+// Package userhttp exposes the user module over HTTP.
+package userhttp
 
 import (
 	"context"
@@ -6,23 +7,28 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+	"go.uber.org/fx"
 
 	"github.com/TTWShell/zodiac-core/pagination"
 	"github.com/TTWShell/zodiac-core/response"
 	humatransport "github.com/TTWShell/zodiac-core/transport/huma"
+
+	"{{.Module}}/internal/user"
 )
+
+var Module = fx.Module("user-http", fx.Invoke(Register))
 
 type GetInput struct {
 	ID int64 `path:"id" minimum:"1"`
 }
 
-func Register(api huma.API, service *Service) {
+func Register(api huma.API, service *user.Service) {
 	humatransport.Register(api, huma.Operation{
 		OperationID: "list-users",
 		Method:      http.MethodGet,
 		Path:        "/users",
 		Summary:     "List users",
-	}, func(ctx context.Context, input *pagination.Params) (pagination.Page[User], error) {
+	}, func(ctx context.Context, input *pagination.Params) (pagination.Page[user.User], error) {
 		return service.List(ctx, *input)
 	})
 	humatransport.Register(api, huma.Operation{
@@ -31,11 +37,11 @@ func Register(api huma.API, service *Service) {
 		Path:        "/users/{id}",
 		Summary:     "Get a user",
 		Errors:      []int{http.StatusNotFound},
-	}, func(ctx context.Context, input *GetInput) (*User, error) {
-		user, err := service.Get(ctx, input.ID)
-		if errors.Is(err, ErrNotFound) {
+	}, func(ctx context.Context, input *GetInput) (*user.User, error) {
+		found, err := service.Get(ctx, input.ID)
+		if errors.Is(err, user.ErrNotFound) {
 			return nil, response.NotFound("User not found")
 		}
-		return user, err
+		return found, err
 	})
 }

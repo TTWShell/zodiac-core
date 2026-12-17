@@ -66,6 +66,37 @@ func TestSkillExportDefaultAndExplicit(t *testing.T) {
 	}
 }
 
+func TestSkillEntryStaysThinAndLoadsVersionedWorkflow(t *testing.T) {
+	entry, err := skills.Files.ReadFile("zodiac-check/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := skills.Files.ReadFile("zodiac-check/references/workflow.md"); err != nil {
+		t.Fatalf("workflow.md missing: %v", err)
+	}
+	if !strings.Contains(string(entry), "<Ref>/workflow.md") {
+		t.Fatal("SKILL.md must load references/workflow.md from the project's zodiac-core version")
+	}
+	for _, want := range []string{"go mod download -json", "mktemp -d", "outside the project", "bundled"} {
+		if !strings.Contains(string(entry), want) {
+			t.Fatalf("SKILL.md must cover %q", want)
+		}
+	}
+	workflow, _ := skills.Files.ReadFile("zodiac-check/references/workflow.md")
+	if strings.Contains(string(workflow), "go list -m") {
+		t.Fatal("workflow.md must not re-resolve versions; the entry owns resolution")
+	}
+	if !strings.Contains(string(workflow), "Coverage Matrix") || !strings.Contains(string(workflow), "required set") {
+		t.Fatal("workflow.md must define the required read set and coverage matrix")
+	}
+	if !strings.Contains(string(workflow), "`Needs fixes`:") || !strings.Contains(string(workflow), "data race") {
+		t.Fatal("workflow.md must define verdict rules including test and data race failures")
+	}
+	if strings.Contains(string(entry), "### 3. Run Rule Checks") {
+		t.Fatal("SKILL.md must stay a thin entry; keep the audit workflow in references/workflow.md")
+	}
+}
+
 func TestSkillExportForceAndSafety(t *testing.T) {
 	outDir := t.TempDir()
 	target := filepath.Join(outDir, "zodiac-check")

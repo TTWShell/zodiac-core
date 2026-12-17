@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
+### Added
+
+- `zodiac-check` adds recommended architecture and cross-module consistency checks (P2) covering module layout, domain-to-HTTP error mapping, transport isolation, and single composition root wiring.
+- `zodiac-check` classifies audited projects as `scaffold-conformant`, `custom-wiring`, or `library-only`, always inspects a fixed set of entrypoint and wiring files across scopes, and appends a Coverage Matrix showing which areas passed, failed, were not applicable, or were not inspected.
+
+### Changed
+
+- `zodiac-check` now installs a thin entry `SKILL.md` that loads both its audit workflow (`references/workflow.md`) and checklist (`references/checklist.md`) from the target project's `go.mod` ZodiacCore version, downloading uncached versions in a temporary directory outside the project to remain read-only. Existing v0.8.0 skill users should run `zodiac skill export --force` once to adopt the new entry point; subsequent `zodiac-core` upgrades automatically update the audit workflow, rules, and report format.
+- Newly generated services separate the sample user HTTP handlers and route tests into `internal/user/userhttp` (`userhttp.Module`), keeping `internal/user` (`user.Module`) free of HTTP and router imports; the HTTP endpoint tutorial (`docs/http.md`) is updated to match.
+
+### Fixed
+
+- `zodiac-check` now grades `go test -race` build failures, test failures, and data races as `P1` and defines explicit verdict criteria so these failures always produce `Needs fixes`, while environment-blocked or conditionally skipped tests remain reported separately.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
@@ -115,7 +131,8 @@ Initial release. Requires Go 1.26.0 or newer.
 - JSON logging uses `slog` with configurable levels and request and service metadata.
 - Usage guides, versioned documentation, and CI checks cover the library and generated services across Go 1.26 and 1.27.
 
-[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/TTWShell/zodiac-core/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/TTWShell/zodiac-core/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/TTWShell/zodiac-core/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/TTWShell/zodiac-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/TTWShell/zodiac-core/compare/v0.5.0...v0.6.0
