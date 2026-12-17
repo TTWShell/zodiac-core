@@ -874,20 +874,14 @@ it does not exist, or a validation error when its ID is invalid.</p>
 <p>First, follow <a href="../configuration/#add-a-business-setting">Add a business setting</a>
 to define <code>cfg.Support.Team</code>, add its YAML value, and bind <code>MYAPP_SUPPORT_TEAM</code>.</p>
 <h2 id="write-the-ticket-service-and-route">Write the ticket service and route</h2>
-<p>Create <code>internal/tickets/tickets.go</code> with the following contents. This endpoint
-serves a single in-memory ticket.</p>
+<p>Create <code>internal/tickets/tickets.go</code> with the following contents. This service
+holds a single in-memory ticket without importing HTTP or router packages.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">tickets</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="s">"context"</span>
 <span class="w">    </span><span class="s">"errors"</span>
 <span class="w">    </span><span class="s">"log/slog"</span>
-<span class="w">    </span><span class="s">"net/http"</span>
-
-<span class="w">    </span><span class="s">"github.com/danielgtaylor/huma/v2"</span>
-
-<span class="w">    </span><span class="s">"github.com/TTWShell/zodiac-core/response"</span>
-<span class="w">    </span><span class="nx">humatransport</span><span class="w"> </span><span class="s">"github.com/TTWShell/zodiac-core/transport/huma"</span>
 <span class="p">)</span>
 
 <span class="kd">var</span><span class="w"> </span><span class="nx">ErrNotFound</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"ticket not found"</span><span class="p">)</span>
@@ -920,21 +914,40 @@ serves a single in-memory ticket.</p>
 <span class="w">    </span><span class="nx">s</span><span class="p">.</span><span class="nx">logger</span><span class="p">.</span><span class="nx">InfoContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"Ticket retrieved"</span><span class="p">,</span><span class="w"> </span><span class="s">"ticket_id"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
 <span class="p">}</span>
+</code></pre></div>
+<p>Create <code>internal/tickets/ticketshttp/http.go</code> to expose the service over HTTP:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">ticketshttp</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="s">"context"</span>
+<span class="w">    </span><span class="s">"errors"</span>
+<span class="w">    </span><span class="s">"net/http"</span>
+
+<span class="w">    </span><span class="s">"github.com/danielgtaylor/huma/v2"</span>
+<span class="w">    </span><span class="s">"go.uber.org/fx"</span>
+
+<span class="w">    </span><span class="s">"github.com/TTWShell/zodiac-core/response"</span>
+<span class="w">    </span><span class="nx">humatransport</span><span class="w"> </span><span class="s">"github.com/TTWShell/zodiac-core/transport/huma"</span>
+
+<span class="w">    </span><span class="s">"example.com/myapp/internal/tickets"</span>
+<span class="p">)</span>
+
+<span class="kd">var</span><span class="w"> </span><span class="nx">Module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fx</span><span class="p">.</span><span class="nx">Module</span><span class="p">(</span><span class="s">"tickets-http"</span><span class="p">,</span><span class="w"> </span><span class="nx">fx</span><span class="p">.</span><span class="nx">Invoke</span><span class="p">(</span><span class="nx">Register</span><span class="p">))</span>
 
 <span class="kd">type</span><span class="w"> </span><span class="nx">GetInput</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`path:"id" minimum:"1"`</span>
 <span class="p">}</span>
 
-<span class="kd">func</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">api</span><span class="w"> </span><span class="nx">huma</span><span class="p">.</span><span class="nx">API</span><span class="p">,</span><span class="w"> </span><span class="nx">service</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">api</span><span class="w"> </span><span class="nx">huma</span><span class="p">.</span><span class="nx">API</span><span class="p">,</span><span class="w"> </span><span class="nx">service</span><span class="w"> </span><span class="o">*</span><span class="nx">tickets</span><span class="p">.</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">humatransport</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">api</span><span class="p">,</span><span class="w"> </span><span class="nx">huma</span><span class="p">.</span><span class="nx">Operation</span><span class="p">{</span>
 <span class="w">        </span><span class="nx">OperationID</span><span class="p">:</span><span class="w"> </span><span class="s">"get-ticket"</span><span class="p">,</span>
 <span class="w">        </span><span class="nx">Method</span><span class="p">:</span><span class="w">      </span><span class="nx">http</span><span class="p">.</span><span class="nx">MethodGet</span><span class="p">,</span>
 <span class="w">        </span><span class="nx">Path</span><span class="p">:</span><span class="w">        </span><span class="s">"/tickets/{id}"</span><span class="p">,</span>
 <span class="w">        </span><span class="nx">Summary</span><span class="p">:</span><span class="w">     </span><span class="s">"Get a ticket"</span><span class="p">,</span>
 <span class="w">        </span><span class="nx">Errors</span><span class="p">:</span><span class="w">      </span><span class="p">[]</span><span class="kt">int</span><span class="p">{</span><span class="nx">http</span><span class="p">.</span><span class="nx">StatusNotFound</span><span class="p">},</span>
-<span class="w">    </span><span class="p">},</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="o">*</span><span class="nx">GetInput</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Ticket</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">},</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="o">*</span><span class="nx">GetInput</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">tickets</span><span class="p">.</span><span class="nx">Ticket</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">service</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
-<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrNotFound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">tickets</span><span class="p">.</span><span class="nx">ErrNotFound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">NotFound</span><span class="p">(</span><span class="s">"Ticket not found"</span><span class="p">)</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
@@ -961,15 +974,16 @@ exposes the input and output types in OpenAPI.</p>
 
 <span class="kd">var</span><span class="w"> </span><span class="nx">Module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fx</span><span class="p">.</span><span class="nx">Module</span><span class="p">(</span><span class="s">"tickets"</span><span class="p">,</span>
 <span class="w">    </span><span class="nx">fx</span><span class="p">.</span><span class="nx">Provide</span><span class="p">(</span><span class="nx">newService</span><span class="p">),</span>
-<span class="w">    </span><span class="nx">fx</span><span class="p">.</span><span class="nx">Invoke</span><span class="p">(</span><span class="nx">Register</span><span class="p">),</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>In <code>internal/app/app.go</code>, add this import:</p>
+<p>In <code>internal/app/app.go</code>, add these imports:</p>
 <div class="highlight"><pre><span></span><code><span class="s">"example.com/myapp/internal/tickets"</span>
+<span class="s">"example.com/myapp/internal/tickets/ticketshttp"</span>
 </code></pre></div>
-<p>Add <code>tickets.Module</code> inside the existing <code>fx.New(...)</code> call, keeping its current
-options:</p>
+<p>Add <code>tickets.Module</code> and <code>ticketshttp.Module</code> inside the existing <code>fx.New(...)</code>
+call, keeping its current options:</p>
 <div class="highlight"><pre><span></span><code><span class="nx">tickets</span><span class="p">.</span><span class="nx">Module</span><span class="p">,</span>
+<span class="nx">ticketshttp</span><span class="p">.</span><span class="nx">Module</span><span class="p">,</span>
 </code></pre></div>
 <h2 id="try-the-endpoint">Try the endpoint</h2>
 <p>Start the application from its project directory:</p>
@@ -1184,11 +1198,11 @@ the same status.</p>
 <p>To combine a header with a Zodiac envelope using <code>RegisterOutput</code>, declare:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">TicketOutput</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ETag</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`header:"ETag"`</span>
-<span class="w">    </span><span class="nx">Body</span><span class="w"> </span><span class="nx">humatransport</span><span class="p">.</span><span class="nx">Body</span><span class="p">[</span><span class="nx">Ticket</span><span class="p">]</span>
+<span class="w">    </span><span class="nx">Body</span><span class="w"> </span><span class="nx">humatransport</span><span class="p">.</span><span class="nx">Body</span><span class="p">[</span><span class="nx">tickets</span><span class="p">.</span><span class="nx">Ticket</span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Return <code>&amp;TicketOutput{ETag: etag, Body: humatransport.Body[Ticket](response.OK(ticket))}</code>
-from its handler, where <code>ticket</code> is a <code>Ticket</code> value. See
+<p>Return <code>&amp;TicketOutput{ETag: etag, Body: humatransport.Body[tickets.Ticket](response.OK(ticket))}</code>
+from its handler, where <code>ticket</code> is a <code>tickets.Ticket</code> value. See
 <a href="https://huma.rocks/features/response-outputs/">Huma response outputs</a> for streaming
 and empty responses, and the
 <a href="https://pkg.go.dev/github.com/TTWShell/zodiac-core/transport/huma">registration API reference</a>
@@ -1217,7 +1231,7 @@ An already expired deadline cannot be extended; see
 <p>Use <code>RegisterOutput</code> with a <code>Content-Type</code> header and a <code>[]byte</code> body to send XML,
 HTML, CSV, or binary data. The bytes are sent as-is, without a JSON envelope.</p>
 <p>To add an XML export to the ticket example, import <code>encoding/xml</code> in
-<code>internal/tickets/tickets.go</code> and add these types:</p>
+<code>internal/tickets/ticketshttp/http.go</code> and add these types:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">ticketXML</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">XMLName</span><span class="w"> </span><span class="nx">xml</span><span class="p">.</span><span class="nx">Name</span><span class="w"> </span><span class="s">`xml:"ticket"`</span>
 <span class="w">    </span><span class="nx">ID</span><span class="w">      </span><span class="kt">int</span><span class="w">      </span><span class="s">`xml:"id"`</span>
@@ -1246,7 +1260,7 @@ HTML, CSV, or binary data. The bytes are sent as-is, without a JSON envelope.</p
 <span class="w">    </span><span class="p">},</span>
 <span class="p">},</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="o">*</span><span class="nx">GetInput</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">xmlOutput</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ticket</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">service</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrNotFound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">tickets</span><span class="p">.</span><span class="nx">ErrNotFound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">NotFound</span><span class="p">(</span><span class="s">"Ticket not found"</span><span class="p">)</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
