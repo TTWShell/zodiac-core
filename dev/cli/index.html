@@ -575,6 +575,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#install-agent-skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install agent skills
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#develop-with-zodiac-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Develop with zodiac-docs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#audit-a-service-with-zodiac-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -585,17 +607,6 @@
   
     <nav class="md-nav" aria-label="Audit a service with zodiac-check">
       <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#install-the-skill-once" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Install the skill once
-      
-    </span>
-  </a>
-  
-</li>
         
           <li class="md-nav__item">
   <a href="#run-a-check" class="md-nav__link">
@@ -613,17 +624,6 @@
     <span class="md-ellipsis">
       
         Read the report
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#update-the-skill" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Update the skill
       
     </span>
   </a>
@@ -768,6 +768,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#install-agent-skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install agent skills
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#develop-with-zodiac-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Develop with zodiac-docs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#audit-a-service-with-zodiac-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -778,17 +800,6 @@
   
     <nav class="md-nav" aria-label="Audit a service with zodiac-check">
       <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#install-the-skill-once" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Install the skill once
-      
-    </span>
-  </a>
-  
-</li>
         
           <li class="md-nav__item">
   <a href="#run-a-check" class="md-nav__link">
@@ -806,17 +817,6 @@
     <span class="md-ellipsis">
       
         Read the report
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#update-the-skill" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Update the skill
       
     </span>
   </a>
@@ -846,8 +846,9 @@
 
 
 <h1 id="cli-installation-and-options">CLI installation and options</h1>
-<p>Use <code>zodiac new</code> to generate an application or
-<a href="#audit-a-service-with-zodiac-check">set up <code>zodiac-check</code></a> to review an existing service.</p>
+<p>Use <code>zodiac new</code> to generate an application. In an existing service, you can
+<a href="#install-agent-skills">install agent skills</a> to get help writing code or
+reviewing changes.</p>
 <h2 id="install-the-cli">Install the CLI</h2>
 <p>The CLI requires Go 1.26.0 or newer.</p>
 <div class="highlight"><pre><span></span><code>go<span class="w"> </span>install<span class="w"> </span>github.com/TTWShell/zodiac-core/cmd/zodiac@latest
@@ -906,47 +907,95 @@ Other project names use an uppercase prefix with hyphens replaced by underscores
 <p>Add new application commands in <code>cmd/myapp/</code>, following the existing <code>serve.go</code> pattern.
 Use <code>zodiac --help</code> for generator commands and <code>go run ./cmd/myapp --help</code> for application
 commands.</p>
-<h2 id="audit-a-service-with-zodiac-check">Audit a service with <code>zodiac-check</code></h2>
-<p>Ask your coding agent to check a Go service for issues such as missing request
-IDs, stale cache entries, or duplicate rows across pages. The agent reviews
-the code and suggests fixes without editing your files. You can use it in an
-existing project without generating a new service or starting the server.</p>
-<h3 id="install-the-skill-once">Install the skill once</h3>
+<h2 id="install-agent-skills">Install agent skills</h2>
+<p>Choose <a href="#develop-with-zodiac-docs"><code>zodiac-docs</code></a> for usage questions and
+implementation help or <a href="#audit-a-service-with-zodiac-check"><code>zodiac-check</code></a>
+for a read-only review. You can install both.</p>
 <p><a href="#install-the-cli">Install the CLI</a>, then check which skills it includes.</p>
 <div class="highlight"><pre><span></span><code>zodiac<span class="w"> </span>skill<span class="w"> </span>list
 </code></pre></div>
-<p>If <code>skill</code> is unknown or <code>zodiac-check</code> is missing, install a CLI release
-that includes it. You can keep your service's current ZodiacCore version.</p>
-<p>Run the command for your local agent in a terminal. One installation works
-across your projects. The installed <code>SKILL.md</code> is a small entry point. It loads
-the audit workflow and rules from your project's ZodiacCore version, so upgrading
-the dependency upgrades the check without reinstalling.</p>
+<p>If the skill you want is missing, install a CLI release that includes it.
+You can keep your service's current ZodiacCore version.</p>
+<p>To use a skill across projects in Codex CLI, run its export command.</p>
+<div class="highlight"><pre><span></span><code>zodiac<span class="w"> </span>skill<span class="w"> </span><span class="nb">export</span><span class="w"> </span>zodiac-docs<span class="w"> </span>-o<span class="w"> </span>~/.agents/skills
+zodiac<span class="w"> </span>skill<span class="w"> </span><span class="nb">export</span><span class="w"> </span>zodiac-check<span class="w"> </span>-o<span class="w"> </span>~/.agents/skills
+</code></pre></div>
+<p>To install <code>zodiac-docs</code> for a single project in Codex CLI, run this command
+from the repository root.</p>
+<div class="highlight"><pre><span></span><code>zodiac<span class="w"> </span>skill<span class="w"> </span><span class="nb">export</span><span class="w"> </span>zodiac-docs<span class="w"> </span>-o<span class="w"> </span>.agents/skills
+</code></pre></div>
+<p>Choose the output directory (<code>-o</code> or <code>--output</code>) for your agent.
+Omitting the skill name exports only <code>zodiac-check</code>.</p>
 <table>
 <thead>
 <tr>
 <th>Coding agent</th>
-<th>Terminal command</th>
+<th>All projects</th>
+<th>One project</th>
+<th>Confirm installation</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><a href="https://developers.openai.com/codex/skills/">Codex CLI</a></td>
-<td><code>zodiac skill export --output ~/.agents/skills</code></td>
+<td><code>~/.agents/skills</code></td>
+<td><code>.agents/skills</code></td>
+<td><code>/skills</code></td>
 </tr>
 <tr>
 <td><a href="https://code.claude.com/docs/en/skills">Claude Code</a></td>
-<td><code>zodiac skill export --output ~/.claude/skills</code></td>
+<td><code>~/.claude/skills</code></td>
+<td><code>.claude/skills</code></td>
+<td><code>/skills</code></td>
 </tr>
 <tr>
 <td><a href="https://geminicli.com/docs/cli/skills/">Gemini CLI</a></td>
-<td><code>zodiac skill export --output ~/.gemini/skills</code></td>
+<td><code>~/.gemini/skills</code></td>
+<td><code>.gemini/skills</code></td>
+<td><code>/skills list</code></td>
 </tr>
 </tbody>
 </table>
-<p>For other agents, pass their skills directory to <code>--output</code>. The CLI creates
-the <code>zodiac-check</code> subdirectory and prints its path. To confirm the agent
-found it, look for <code>zodiac-check</code> in <code>/skills</code> in Codex CLI or Claude Code,
-or <code>/skills list</code> in Gemini CLI.</p>
+<p>Each skill follows the ZodiacCore version used by the project you open.
+Upgrading the dependency picks up the new version's guidance automatically.
+If the installed entry point changes, upgrade the CLI and repeat the relevant
+export command with <code>--force</code>. This replaces the entire named skill directory.</p>
+<h2 id="develop-with-zodiac-docs">Develop with <code>zodiac-docs</code></h2>
+<p><a href="#install-agent-skills">Install <code>zodiac-docs</code></a> and open your Go module in
+your coding agent. Type <code>$zodiac-docs</code> in Codex CLI or
+<code>/zodiac-docs</code> in Claude Code, followed by a question or a change request.</p>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Example prompt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check an API before using it</td>
+<td>Does our version support cursor pagination? Show me how to fetch the next page.</td>
+</tr>
+<tr>
+<td>Troubleshoot a response</td>
+<td>Why does an unsupported sort field return 500? Explain without editing files.</td>
+</tr>
+<tr>
+<td>Implement a feature</td>
+<td>Add a ticket lookup endpoint following our existing modules. Map missing tickets to 404 and test the response.</td>
+</tr>
+</tbody>
+</table>
+<p>The agent checks the matching guides, Go source, tests and templates.
+Questions are read-only. For changes, it follows your project's layout and
+uses the APIs available in your version. If the module is missing from the
+Go cache, the agent can download the selected version in a temporary directory.</p>
+<h2 id="audit-a-service-with-zodiac-check">Audit a service with <code>zodiac-check</code></h2>
+<p>Ask your coding agent to check a Go service for issues such as missing request
+IDs, stale cache entries, or duplicate rows across pages. The agent reviews
+the code and suggests fixes without editing your files. You can use it in an
+existing project without generating a new service or starting the server.</p>
+<p><a href="#install-agent-skills">Install <code>zodiac-check</code></a> once for your coding agent.</p>
 <h3 id="run-a-check">Run a check</h3>
 <p>Open the directory containing your service's <code>go.mod</code> in your coding agent.
 Send one of these prompts <strong>in the agent's chat</strong>. Replace <code>main</code> with your
@@ -990,10 +1039,6 @@ the cursor row again. Use <code>id &gt; ?</code> to start after it.</p>
 P2 consistency and performance findings. Even for a focused review, the
 agent may run Go checks and tests across the module. Check which tests
 ran, especially if PostgreSQL or Redis was unavailable.</p>
-<h3 id="update-the-skill">Update the skill</h3>
-<p>After upgrading the CLI, repeat your export command with <code>--force</code> to update
-the installed copy. This replaces the entire <code>zodiac-check</code> directory, so
-save any local edits first.</p>
 
 
 
