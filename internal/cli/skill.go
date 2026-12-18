@@ -56,8 +56,9 @@ func newSkillExportCommand() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "export [name]",
-		Short: "Export a bundled Agent Skill to a skills directory",
+		Short: "Export a bundled Agent Skill (defaults to " + defaultSkillName + ")",
 		Example: "  zodiac skill export --output ~/.claude/skills\n" +
+			"  zodiac skill export zodiac-docs --output ~/.agents/skills\n" +
 			"  zodiac skill export zodiac-check --output ~/.gemini/skills --force",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -70,7 +71,7 @@ func newSkillExportCommand() *cobra.Command {
 				return err
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(),
-				"Exported skill %q to %s\n\nAt runtime, zodiac-check loads its workflow and rules from the target project's go.mod ZodiacCore version, so you only need to re-export when the entry SKILL.md changes.\n",
+				"Exported skill %q to %s\n\nThe skill follows your project's ZodiacCore version. Re-export when the entry SKILL.md changes.\n",
 				name, target)
 			return err
 		},

@@ -43,9 +43,9 @@ Next, [add a ticket endpoint](docs/http.md) with configuration, business errors,
 and request logs, or follow the
 [existing application guide](docs/existing-application.md).
 
-To check an existing service or review a branch before opening a pull request,
-[set up `zodiac-check` in your coding agent](docs/cli.md#audit-a-service-with-zodiac-check).
-The agent reports problems with file locations and suggested fixes.
+You can also [install skills for your coding agent](docs/cli.md#install-agent-skills).
+Use `zodiac-docs` to ask questions or add endpoints using your project's
+ZodiacCore version. Use `zodiac-check` for a read-only service or branch review.
 
 See [CLI options](docs/cli.md) for version selection and local development, or
 [Contributing](CONTRIBUTING.md) to work on ZodiacCore itself.

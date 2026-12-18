@@ -12,6 +12,7 @@ Build Go services with consistent configuration, API responses, and request logs
 | You need to cache a database read across service replicas | [Cache a database read with Redis](cache.md) |
 | You need to call an upstream HTTP service | [Call an upstream HTTP service](httpclient.md) |
 | You need to find the logs for a request | [Write and correlate logs](logging.md) |
+| You want help using your project's ZodiacCore version | [Develop with `zodiac-docs`](cli.md#develop-with-zodiac-docs) |
 | You want to check a service or review a branch | [Use `zodiac-check` with your coding agent](cli.md#audit-a-service-with-zodiac-check) |
 
 A generated project uses Cobra for commands, Fx for dependency injection, and
