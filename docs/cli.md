@@ -84,49 +84,33 @@ zodiac skill list
 If the skill you want is missing, install a CLI release that includes it.
 You can keep your service's current ZodiacCore version.
 
-If you use both Go and Python, [install `zodiac-docs` per project](#use-zodiac-docs-with-go-and-python).
-For a user-wide installation in Codex CLI, run the command for each skill you want.
+To use a skill across projects in Codex CLI, run its export command.
 
 ```sh
 zodiac skill export zodiac-docs -o ~/.agents/skills
 zodiac skill export zodiac-check -o ~/.agents/skills
 ```
 
-For another agent, change the output directory (`-o` or `--output`).
-Omitting the skill name exports only `zodiac-check`.
-
-| Coding agent | Skills directory | Confirm installation |
-|---|---|---|
-| [Codex CLI](https://developers.openai.com/codex/skills/) | `~/.agents/skills` | `/skills` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills` | `/skills` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `~/.gemini/skills` | `/skills list` |
-
-Each skill follows the ZodiacCore version used by the project you open.
-Upgrading the dependency picks up the new version's guidance automatically.
-If the installed entry point changes, upgrade the CLI and repeat the relevant
-export command with `--force`. This replaces the entire named skill directory.
-
-### Use `zodiac-docs` with Go and Python
-
-Both versions use the name `zodiac-docs`. Install each in its own repository.
-If you already have a user-wide copy, move it out of the agent's skills
-directory so the agent can find just the project's version.
-
-For Codex CLI, run the Go CLI from the Go repository root.
+To install `zodiac-docs` for a single project in Codex CLI, run this command
+from the repository root.
 
 ```sh
 zodiac skill export zodiac-docs -o .agents/skills
 ```
 
-From the Python repository root, use the project's Python CLI
-(`zodiac-core[zodiac]`) to install its skills.
+Choose the output directory (`-o` or `--output`) for your agent.
+Omitting the skill name exports only `zodiac-check`.
 
-```sh
-uv run zodiac skills install
-```
+| Coding agent | All projects | One project | Confirm installation |
+|---|---|---|---|
+| [Codex CLI](https://developers.openai.com/codex/skills/) | `~/.agents/skills` | `.agents/skills` | `/skills` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills` | `.claude/skills` | `/skills` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `~/.gemini/skills` | `.gemini/skills` | `/skills list` |
 
-For Claude Code, use `-o .claude/skills` in Go and add `--agent claude` in Python.
-For Gemini CLI, use `-o .gemini/skills` and `--agent gemini`.
+Each skill follows the ZodiacCore version used by the project you open.
+Upgrading the dependency picks up the new version's guidance automatically.
+If the installed entry point changes, upgrade the CLI and repeat the relevant
+export command with `--force`. This replaces the entire named skill directory.
 
 ## Develop with `zodiac-docs`
 
