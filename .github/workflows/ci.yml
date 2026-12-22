@@ -66,12 +66,19 @@ jobs:
           ZODIAC_TEST_REDIS_URL: redis://127.0.0.1:6379
       - &prepare_myapp
         name: Prepare generated project
+        env:
+          MYAPP_DB_URL: ${{ env.ZODIAC_TEST_DB_URL }}
         run: |
-          psql -X -v ON_ERROR_STOP=1 -d "$ZODIAC_TEST_DB_URL" -f .github/fixtures/myapp.sql
+          GOBIN="$RUNNER_TEMP/bin" go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
           go run ./cmd/zodiac new myapp --module example.com/myapp --core-path . --output "$RUNNER_TEMP/myapp"
           cd "$RUNNER_TEMP/myapp"
           go mod tidy
           go build -o myapp ./cmd/myapp
+          "$RUNNER_TEMP/bin/migrate" -path migrations -database "$MYAPP_DB_URL" up
+          "$RUNNER_TEMP/bin/migrate" -path migrations -database "$MYAPP_DB_URL" up
+          "$RUNNER_TEMP/bin/migrate" -path migrations -database "$MYAPP_DB_URL" down 1
+          "$RUNNER_TEMP/bin/migrate" -path migrations -database "$MYAPP_DB_URL" up
+          "$RUNNER_TEMP/bin/migrate" -path migrations -database "$MYAPP_DB_URL" version 2>&1 | grep -Fx '1'
       - name: Test generated project
         working-directory: ${{ runner.temp }}/myapp
         env:

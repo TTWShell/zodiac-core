@@ -11,6 +11,7 @@ the symbol before concluding it is unavailable.
 | Wire an existing service | `docs/existing-application.md` | `transport/http/`, `transport/huma/`, `internal/scaffold/templates/internal/httpserver/` |
 | Add an endpoint, map errors or return custom output | `docs/http.md` | `response/`, `transport/huma/`, `internal/scaffold/templates/internal/user/` |
 | Paginate, sort or handle timestamps | `docs/http.md` | `pagination/`, `pagination/gorm/`, `model/`, `internal/scaffold/templates/internal/database/` |
+| Run or add SQL migrations | `docs/cli.md`, `docs/getting-started.md` | `internal/scaffold/templates/migrations/`, `internal/scaffold/templates/README.md.tmpl` |
 | Configure a service | `docs/configuration.md` | `config/`, `internal/scaffold/templates/internal/config/` |
 | Correlate logs and requests | `docs/logging.md` | `logging/`, `requestctx/`, `transport/http/` |
 | Call another service | `docs/httpclient.md` | `httpclient/` |

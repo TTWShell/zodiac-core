@@ -1,6 +1,8 @@
 # Create a service
 
-Requires Go 1.26.0 or newer and access to a PostgreSQL database.
+Requires Go 1.26.0 or newer, access to a PostgreSQL database, and the
+[golang-migrate](https://github.com/golang-migrate/migrate/tree/master/cmd/migrate)
+CLI (`go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest`).
 
 ## Install the project generator
 
@@ -29,11 +31,13 @@ The generator creates a new `myapp` directory. It must be absent or empty.
 
 ## Start the service
 
-Set `MYAPP_DB_URL` to your PostgreSQL connection URL.
+This local development example assumes an existing `myapp` database and
+disables TLS. Replace the username and password with your local credentials.
 
 ```sh
-export MYAPP_DB_URL='postgresql:///myapp'
-APPLICATION_ENVIRONMENT=develop go run ./cmd/myapp serve
+export MYAPP_DB_URL='postgresql://postgres:postgres@127.0.0.1:5432/myapp?sslmode=disable'
+migrate -path migrations -database "$MYAPP_DB_URL" up
+APPLICATION_ENVIRONMENT=develop go run ./cmd/myapp serve --config-dir ./config
 ```
 
 Check it from another terminal:
@@ -65,6 +69,7 @@ Follow the [ticket endpoint tutorial](http.md) to add a service and route.
 
 ```sh
 go build -o bin/myapp ./cmd/myapp
+migrate -path migrations -database "$MYAPP_DB_URL" up
 APPLICATION_ENVIRONMENT=production ./bin/myapp serve --config-dir ./config
 ```
 

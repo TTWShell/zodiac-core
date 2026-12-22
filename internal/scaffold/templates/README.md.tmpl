@@ -1,14 +1,18 @@
 # {{.Name}}
 
-Requires Go 1.26.0 or newer and PostgreSQL.
+Requires Go 1.26.0 or newer, PostgreSQL, and the
+[golang-migrate](https://github.com/golang-migrate/migrate/tree/master/cmd/migrate)
+CLI.
 
 ## Run locally
 
-Set `{{envPrefix .Name}}_DB_URL` to your PostgreSQL connection URL.
+This local development example assumes an existing `{{.Name}}` database and
+disables TLS. Replace the username and password with your local credentials.
 
 ```sh
-export {{envPrefix .Name}}_DB_URL='postgresql:///{{.Name}}'
+export {{envPrefix .Name}}_DB_URL='postgresql://postgres:postgres@127.0.0.1:5432/{{.Name}}?sslmode=disable'
 go mod tidy
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up
 APPLICATION_ENVIRONMENT=develop go run ./cmd/{{.Name}} serve --config-dir ./config
 ```
 
@@ -42,17 +46,67 @@ with a comma-separated list of origins. Spaces around each origin are ignored.
 export {{envPrefix .Name}}_CORS_ALLOWED_ORIGINS='https://app.example.com, https://admin.example.com'
 ```
 
+## Database migrations
+
+SQL migrations live in `migrations/` (`<version>_<name>.up.sql` and
+`<version>_<name>.down.sql`) and are managed with the `golang-migrate` CLI.
+Run migrations explicitly before starting the server; `serve` does not run
+migrations automatically.
+
+Install the CLI with the PostgreSQL driver:
+
+```sh
+go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+```
+
+Apply pending migrations and check the current schema version:
+
+```sh
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" version
+```
+
+Create a new sequential migration pair:
+
+```sh
+migrate create -ext sql -dir migrations -seq add_tickets
+```
+
+Roll back the last migration:
+
+```sh
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" down 1
+```
+
+After manually repairing a failed migration, choose **only one** command
+that matches the actual schema. `force` updates the recorded version and
+clears the dirty flag without running migration SQL.
+
+If the schema matches version 1, record version 1.
+
+```sh
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" force 1
+```
+
+If you restored the schema to its state before the first migration, clear
+the recorded version.
+
+```sh
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" force -- -1
+```
+
 ## Build and run
 
 ```sh
 go build -o bin/{{.Name}} ./cmd/{{.Name}}
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up
 APPLICATION_ENVIRONMENT=production ./bin/{{.Name}} serve --config-dir ./config
 ```
 
 ## Tests
 
-Run `go test ./...`. To include the user API integration test, set
-`{{envPrefix .Name}}_TEST_DB_URL` to a PostgreSQL test database with a `users` table.
+Run `go test ./...`. To include the user API integration test, apply migrations
+to a PostgreSQL test database and set `{{envPrefix .Name}}_TEST_DB_URL`.
 {{if .CorePath}}
 ## Local dependency
 

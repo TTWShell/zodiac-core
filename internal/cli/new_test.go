@@ -28,7 +28,7 @@ func TestNewCommandDefaultsToProjectName(t *testing.T) {
 	if _, err := os.Stat(filepath.Join("demo-service", "cmd", "demo-service", "serve.go")); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), "go mod tidy") {
+	if !strings.Contains(output.String(), "go mod tidy") || !strings.Contains(output.String(), "migrations/") || !strings.Contains(output.String(), "serve") {
 		t.Fatalf("missing next steps: %s", output.String())
 	}
 }
