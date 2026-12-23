@@ -12,8 +12,8 @@ disables TLS. Replace the username and password with your local credentials.
 ```sh
 export {{envPrefix .Name}}_DB_URL='postgresql://postgres:postgres@127.0.0.1:5432/{{.Name}}?sslmode=disable'
 go mod tidy
-migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up
-APPLICATION_ENVIRONMENT=develop go run ./cmd/{{.Name}} serve --config-dir ./config
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up &&
+  APPLICATION_ENVIRONMENT=develop go run ./cmd/{{.Name}} serve --config-dir ./config
 ```
 
 Check the service:
@@ -99,8 +99,8 @@ migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" force -- -1
 
 ```sh
 go build -o bin/{{.Name}} ./cmd/{{.Name}}
-migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up
-APPLICATION_ENVIRONMENT=production ./bin/{{.Name}} serve --config-dir ./config
+migrate -path migrations -database "${{envPrefix .Name}}_DB_URL" up &&
+  APPLICATION_ENVIRONMENT=production ./bin/{{.Name}} serve --config-dir ./config
 ```
 
 ## Tests
