@@ -58,16 +58,17 @@ Run the service from the application's directory with `MYAPP_DB_URL` set to
 your PostgreSQL connection URL.
 
 ```sh
-migrate -path migrations -database "$MYAPP_DB_URL" up
-APPLICATION_ENVIRONMENT=develop go run ./cmd/myapp serve --config-dir ./config
+migrate -path migrations -database "$MYAPP_DB_URL" up &&
+  APPLICATION_ENVIRONMENT=develop go run ./cmd/myapp serve --config-dir ./config
 ```
 
 SQL migrations live in `migrations/` (`<version>_<name>.up.sql` and
 `<version>_<name>.down.sql`) and are managed with the native
 [golang-migrate](https://github.com/golang-migrate/migrate/tree/master/cmd/migrate)
 CLI (`go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest`).
-Use `migrate -path migrations -database "$MYAPP_DB_URL" <up|down 1|version|force>`
-and `migrate create -ext sql -dir migrations -seq <name>`. `serve` does not run
+Use `migrate -path migrations -database "$MYAPP_DB_URL" <command>` with
+`up`, `down 1`, `version`, or `force <version>`. Create a migration pair with
+`migrate create -ext sql -dir migrations -seq <name>`. `serve` does not run
 migrations automatically.
 
 `--config-dir` defaults to `config`, relative to the current working directory.
