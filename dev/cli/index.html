@@ -899,8 +899,16 @@ rejects existing files and symbolic-link destinations.</p>
 <h2 id="run-the-generated-applications-commands">Run the generated application's commands</h2>
 <p>Run the service from the application's directory with <code>MYAPP_DB_URL</code> set to
 your PostgreSQL connection URL.</p>
-<div class="highlight"><pre><span></span><code><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
+<div class="highlight"><pre><span></span><code>migrate<span class="w"> </span>-path<span class="w"> </span>migrations<span class="w"> </span>-database<span class="w"> </span><span class="s2">"</span><span class="nv">$MYAPP_DB_URL</span><span class="s2">"</span><span class="w"> </span>up
+<span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
 </code></pre></div>
+<p>SQL migrations live in <code>migrations/</code> (<code>&lt;version&gt;_&lt;name&gt;.up.sql</code> and
+<code>&lt;version&gt;_&lt;name&gt;.down.sql</code>) and are managed with the native
+<a href="https://github.com/golang-migrate/migrate/tree/master/cmd/migrate">golang-migrate</a>
+CLI (<code>go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest</code>).
+Use <code>migrate -path migrations -database "$MYAPP_DB_URL" &lt;up|down 1|version|force&gt;</code>
+and <code>migrate create -ext sql -dir migrations -seq &lt;name&gt;</code>. <code>serve</code> does not run
+migrations automatically.</p>
 <p><code>--config-dir</code> defaults to <code>config</code>, relative to the current working directory.
 For the <code>myapp</code> project, <code>MYAPP_HTTP_ADDR</code> overrides the listener address.
 Other project names use an uppercase prefix with hyphens replaced by underscores.</p>
