@@ -768,8 +768,8 @@ own project, including in the examples' imports.</p>
 <p>This local development example assumes an existing <code>myapp</code> database and
 disables TLS. Replace the username and password with your local credentials.</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">MYAPP_DB_URL</span><span class="o">=</span><span class="s1">'postgresql://postgres:postgres@127.0.0.1:5432/myapp?sslmode=disable'</span>
-migrate<span class="w"> </span>-path<span class="w"> </span>migrations<span class="w"> </span>-database<span class="w"> </span><span class="s2">"</span><span class="nv">$MYAPP_DB_URL</span><span class="s2">"</span><span class="w"> </span>up
-<span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
+migrate<span class="w"> </span>-path<span class="w"> </span>migrations<span class="w"> </span>-database<span class="w"> </span><span class="s2">"</span><span class="nv">$MYAPP_DB_URL</span><span class="s2">"</span><span class="w"> </span>up<span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">  </span><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>develop<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./cmd/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
 </code></pre></div>
 <p>Check it from another terminal:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/health
@@ -786,8 +786,8 @@ document is available at <code>/openapi.json</code>. Press Ctrl+C to stop the se
 <p>Follow the <a href="../http/">ticket endpoint tutorial</a> to add a service and route.</p>
 <h2 id="build-an-executable">Build an executable</h2>
 <div class="highlight"><pre><span></span><code>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>bin/myapp<span class="w"> </span>./cmd/myapp
-migrate<span class="w"> </span>-path<span class="w"> </span>migrations<span class="w"> </span>-database<span class="w"> </span><span class="s2">"</span><span class="nv">$MYAPP_DB_URL</span><span class="s2">"</span><span class="w"> </span>up
-<span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>production<span class="w"> </span>./bin/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
+migrate<span class="w"> </span>-path<span class="w"> </span>migrations<span class="w"> </span>-database<span class="w"> </span><span class="s2">"</span><span class="nv">$MYAPP_DB_URL</span><span class="s2">"</span><span class="w"> </span>up<span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">  </span><span class="nv">APPLICATION_ENVIRONMENT</span><span class="o">=</span>production<span class="w"> </span>./bin/myapp<span class="w"> </span>serve<span class="w"> </span>--config-dir<span class="w"> </span>./config
 </code></pre></div>
 <p>Ship the configuration directory with the binary, or supply another directory
 with <code>--config-dir</code>. The generated production configuration listens on <code>:8080</code>.
