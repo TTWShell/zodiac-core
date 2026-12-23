@@ -3,6 +3,7 @@ package scaffold
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -36,26 +37,29 @@ func TestGenerateStandaloneProject(t *testing.T) {
 				t.Fatalf("output = %q, error = %v; want %q", got, err, dir)
 			}
 			for path, content := range map[string]string{
-				"cmd/demo-service/main.go":            "logging.New",
-				"cmd/demo-service/root.go":            "",
-				"cmd/demo-service/serve.go":           `"example.com/team/demo/v2/internal/app"`,
-				"internal/app/app.go":                 "userhttp.Module",
-				"internal/httpserver/module.go":       "fx.Private",
-				"internal/httpserver/server.go":       "",
-				"internal/httpserver/router.go":       "",
-				"internal/health/health.go":           "",
-				"internal/health/module.go":           "fx.Invoke(Register)",
-				"internal/user/user.go":               "User retrieved",
-				"internal/user/userhttp/http.go":      "/users/{id}",
-				"internal/user/userhttp/http_test.go": "TestListUsersRejectsOversizedPage",
-				"internal/user/module.go":             "fx.Provide(NewService)",
-				"internal/config/config.go":           "DEMO_SERVICE_HTTP_ADDR",
-				"config/app.yaml":                     "",
-				"config/app.develop.yaml":             "",
-				"config/app.testing.yaml":             "",
-				"config/app.production.yaml":          "",
-				".gitignore":                          "",
-				"README.md":                           "",
+				"cmd/demo-service/main.go":                "logging.New",
+				"cmd/demo-service/root.go":                "",
+				"cmd/demo-service/serve.go":               `"example.com/team/demo/v2/internal/app"`,
+				"internal/app/app.go":                     "userhttp.Module",
+				"internal/database/database.go":           "NowFunc",
+				"internal/httpserver/module.go":           "fx.Private",
+				"internal/httpserver/server.go":           "",
+				"internal/httpserver/router.go":           "",
+				"internal/health/health.go":               "",
+				"internal/health/module.go":               "fx.Invoke(Register)",
+				"internal/user/user.go":                   "User retrieved",
+				"internal/user/userhttp/http.go":          "/users/{id}",
+				"internal/user/userhttp/http_test.go":     "TestListUsersRejectsOversizedPage",
+				"internal/user/module.go":                 "fx.Provide(NewService)",
+				"internal/config/config.go":               "DEMO_SERVICE_HTTP_ADDR",
+				"migrations/000001_create_users.up.sql":   "CREATE TABLE users",
+				"migrations/000001_create_users.down.sql": "DROP TABLE users;",
+				"config/app.yaml":                         "",
+				"config/app.develop.yaml":                 "",
+				"config/app.testing.yaml":                 "",
+				"config/app.production.yaml":              "",
+				".gitignore":                              "",
+				"README.md":                               "migrate -path migrations",
 			} {
 				data, err := os.ReadFile(filepath.Join(dir, path))
 				if err != nil || !strings.Contains(string(data), content) {
@@ -185,5 +189,51 @@ func TestWriteFailureRemovesOnlyNewFiles(t *testing.T) {
 	contents, err := os.ReadDir(dir)
 	if err != nil || len(contents) != 0 {
 		t.Fatalf("partial output was not cleaned up: %v, %v", contents, err)
+	}
+}
+
+func TestGeneratedMigrationsArePairedSQL(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "service")
+	if _, err := Generate(Options{Name: "demo", Module: "example.com/demo", Output: dir, CoreVersion: "v0.1.0"}); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(filepath.Join(dir, "migrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) == 0 {
+		t.Fatal("expected at least one migration pair")
+	}
+	pattern := regexp.MustCompile(`^(\d+)_([a-z0-9_]+)\.(up|down)\.sql$`)
+	type pair struct{ up, down bool }
+	versions := make(map[string]pair)
+	for _, entry := range entries {
+		if entry.IsDir() {
+			t.Fatalf("unexpected directory in migrations/: %s", entry.Name())
+		}
+		match := pattern.FindStringSubmatch(entry.Name())
+		if match == nil {
+			t.Fatalf("invalid migration filename %q", entry.Name())
+		}
+		body, err := os.ReadFile(filepath.Join(dir, "migrations", entry.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.TrimSpace(string(body)) == "" {
+			t.Fatalf("migration file %q is empty", entry.Name())
+		}
+		key := match[1] + "_" + match[2]
+		p := versions[key]
+		if match[3] == "up" {
+			p.up = true
+		} else {
+			p.down = true
+		}
+		versions[key] = p
+	}
+	for key, p := range versions {
+		if !p.up || !p.down {
+			t.Fatalf("migration %q must have both .up.sql and .down.sql", key)
+		}
 	}
 }
